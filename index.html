@@ -348,7 +348,6 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#fff3c4';g.font=`${S0*.07*pu}px serif`;g.fillText('★',sx,sy);
     if(L>.7){g.globalAlpha=(L-.7)*1.4;g.fillStyle='#fff8e6';g.fillRect(0,0,w,hh)}g.globalAlpha=1;
     requestAnimationFrame(f)})(0);
-  $('isub').textContent=`${SAMPLE.length+MINE.length} wishes on the tree · tap it to add yours`;
   let asked=false;
   c.onclick=()=>{if(asked)return;asked=true;$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
   const go=()=>{$('wishf').hidden=true;
