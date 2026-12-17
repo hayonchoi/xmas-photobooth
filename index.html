@@ -331,19 +331,21 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
   /* two garlands spiral down the tree, each spelling out wishes; your own wish leads the first one */
   function weave(){const W=[...MINE.slice(-3).reverse(),...SAMPLE],nm=Math.min(3,MINE.length);CH=[];let wi=0;
     for(let gI=0;gI<2;gI++){let h=.07,th=gI*Math.PI;
-      while(h<1){const k=wi%W.length,me=wi<nm;wi++;
-        for(const ch of [...W[k],' ','✦',' ']){if(h>1)break;const r=Math.max(.03,h*RAD*1.08);CH.push({ch,w:ch==='✦'?-2:me?-3:k,x:Math.cos(th)*r,y:h,z:Math.sin(th)*r});const d=DS/r;th+=d;h+=PITCH*d/(Math.PI*2)}}}}
+      while(h<.95){const k=wi%W.length,me=wi<nm;wi++;
+        for(const ch of [...W[k],' ','✦',' ']){if(h>.95)break;const r=Math.max(.03,h*RAD*1.05);CH.push({ch,w:ch==='✦'?-2:me?-3:k,x:Math.cos(th)*r,y:h,z:Math.sin(th)*r});const d=DS/r;th+=d;h+=PITCH*d/(Math.PI*2)}}}}
   weave();
   /* the tree body: soft green needles */
-  const LF=[];for(let i=0;i<1300;i++){const hh=Math.pow(Math.random(),.75),a=Math.random()*6.283,r=hh*RAD*(.45+.55*Math.sqrt(Math.random()));LF.push({x:Math.cos(a)*r,y:hh,z:Math.sin(a)*r,col:['#2f9e5b','#3fbf6f','#1f7a45','#6fd08c'][i%4]})}
+  const LF=[];for(let i=0;i<1300;i++){const hh=Math.pow(Math.random(),.75)*.96,a=Math.random()*6.283,r=hh*RAD*(.45+.55*Math.sqrt(Math.random()));LF.push({x:Math.cos(a)*r,y:hh,z:Math.sin(a)*r,col:['#2f9e5b','#3fbf6f','#1f7a45','#6fd08c'][i%4]})}
+  /* a full, rounded hem so the bottom of the tree doesn't thin out */
+  for(let i=0;i<560;i++){const hh=.84+.12*Math.random(),a=i/560*6.283+Math.random()*.03,r=hh*RAD*(.86+.14*Math.random());LF.push({x:Math.cos(a)*r,y:hh,z:Math.sin(a)*r,col:['#2f9e5b','#3fbf6f','#1f7a45','#6fd08c'][i%4]})}
   for(let i=0;i<70;i++){const hh=.15+.75*Math.random(),a=Math.random()*6.283,r=hh*RAD;LF.push({x:Math.cos(a)*r,y:hh+.035,z:Math.sin(a)*r,col:'#8a5a3b',trunk:1})}
   const LS={};const lspr=col=>{if(LS[col])return LS[col];const o=document.createElement('canvas');o.width=o.height=32;const x=o.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);
     gr.addColorStop(0,col);gr.addColorStop(.5,col+'88');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,32,32);return LS[col]=o};
-  const LT=[];for(let i=0;i<110;i++){const hh=Math.pow(Math.random(),.7),a=Math.random()*6.283,r=hh*RAD*1.05;LT.push({x:Math.cos(a)*r,y:hh,z:Math.sin(a)*r,p:Math.random()*6,col:['#ffd166','#ff5a6e','#7ad7ff','#ffffff'][i%4]})}
+  const LT=[];for(let i=0;i<110;i++){const hh=Math.pow(Math.random(),.7)*.94,a=Math.random()*6.283,r=hh*RAD*1.02;LT.push({x:Math.cos(a)*r,y:hh,z:Math.sin(a)*r,p:Math.random()*6,col:['#ffd166','#ff5a6e','#7ad7ff','#ffffff'][i%4]})}
   const SPR={};const spr=col=>{if(SPR[col])return SPR[col];const o=document.createElement('canvas');o.width=o.height=64;const x=o.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,'#fff');gr.addColorStop(.15,col);gr.addColorStop(.45,col+'40');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return SPR[col]=o};
   let S0,cx,cy;
-  function rs(){const d=Math.min(2,devicePixelRatio||1);c.width=innerWidth*d;c.height=innerHeight*d;g.setTransform(d,0,0,d,0,0);S0=Math.min(innerHeight*.58,innerWidth*1.1);cx=innerWidth/2;cy=innerHeight*.25;
+  function rs(){const d=Math.min(2,devicePixelRatio||1);c.width=innerWidth*d;c.height=innerHeight*d;g.setTransform(d,0,0,d,0,0);S0=Math.min(innerHeight*.58,innerWidth*.94);cx=innerWidth/2;cy=innerHeight*.27;
     fl=Array.from({length:100},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.5,v:.0005+Math.random()*.001,p:Math.random()*6}))}
   rs();addEventListener('resize',rs);
   let ang=0,last=0;
