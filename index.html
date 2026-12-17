@@ -403,25 +403,15 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     if(T>GA&&T<POP+300){const k=T<POP?orb:1-(T-POP)/300;g.globalAlpha=k;const z=ws.rb*(1.2+2.2*orb)*(1+.06*Math.sin(t/120));g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.drawImage(spr('#ffd166'),X-z,Y-z,z*2,z*2)}
     if(sc>0){g.globalAlpha=.75;const z=ws.R*3.3*sc*(1+.05*Math.sin(t/160));g.drawImage(spr('#ffd166'),X-z/2,Y-z/2,z,z)}
     g.globalCompositeOperation='source-over';
-    /* a soft, glowing star that matches the tree lights: thin light rays behind, a pale-gold puffy body, a tiny sleepy smile */
-    if(sc>0){const R=ws.R*sc,sq=1+.06*Math.sin(t/170),ang=Math.sin((T-POP)/520)*.15+sh*9;
-      /* light rays, slowly turning */
-      g.save();g.translate(X,Y);g.globalCompositeOperation='lighter';g.rotate(t/4000);
-      for(let i=0;i<16;i++){const L=R*(i%2?1.45:2.3),wd=R*(i%2?.035:.06);g.rotate(Math.PI/8);const lg=g.createLinearGradient(0,0,0,-L);lg.addColorStop(0,'rgba(255,240,190,.55)');lg.addColorStop(1,'rgba(255,240,190,0)');
-        g.fillStyle=lg;g.globalAlpha=.8;g.beginPath();g.moveTo(-wd,0);g.lineTo(0,-L);g.lineTo(wd,0);g.closePath();g.fill()}
-      g.restore();g.globalCompositeOperation='source-over';
+    /* a soft, glowing star that matches the tree lights: a pale-gold, gently rounded body with a quiet bloom */
+    if(sc>0){const R=ws.R*sc,sq=1+.02*Math.sin(t/260),ang=Math.sin((T-POP)/520)*.15+sh*9;
       g.save();g.translate(X,Y);g.rotate(ang);g.scale(sq,2-sq);
-      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?R*.5:R)*.8;V.push([Math.cos(a)*r,Math.sin(a)*r])}
+      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?R*.44:R)*.86;V.push([Math.cos(a)*r,Math.sin(a)*r])}
       const path=()=>{g.beginPath();V.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()};
       const gr=g.createRadialGradient(-R*.12,-R*.2,R*.05,0,R*.05,R*1.05);gr.addColorStop(0,'#fffef6');gr.addColorStop(.5,'#fff2b0');gr.addColorStop(1,'#ffd772');
-      g.globalAlpha=1;g.lineJoin='round';g.lineWidth=R*.36;g.strokeStyle=gr;g.fillStyle=gr;g.shadowColor='rgba(255,226,140,.95)';g.shadowBlur=R*.5;path();g.stroke();g.shadowBlur=0;g.fill();
+      g.globalAlpha=1;g.lineJoin='round';g.lineWidth=R*.2;g.strokeStyle=gr;g.fillStyle=gr;g.shadowColor='rgba(255,226,140,.95)';g.shadowBlur=R*.5;path();g.stroke();g.shadowBlur=0;g.fill();
       /* glossy highlight */
-      g.globalAlpha=.7;g.fillStyle='#ffffff';g.beginPath();g.ellipse(-R*.16,-R*.33,R*.12,R*.06,-.5,0,7);g.fill();
-      /* a tiny happy face */
-      g.globalAlpha=1;g.strokeStyle='#6b4a22';g.lineWidth=R*.032;g.lineCap='round';
-      for(const ex of[-.17,.17]){g.beginPath();g.arc(ex*R,-.02*R,R*.055,Math.PI*1.1,Math.PI*1.9);g.stroke()}
-      g.beginPath();g.arc(0,.08*R,R*.07,Math.PI*.15,Math.PI*.85);g.stroke();
-      g.globalAlpha=.45;g.fillStyle='#ffa3a3';for(const ex of[-.3,.3]){g.beginPath();g.ellipse(ex*R,.08*R,R*.07,R*.04,0,0,7);g.fill()}
+      g.globalAlpha=.35;g.fillStyle='#ffffff';g.beginPath();g.ellipse(-R*.14,-R*.3,R*.1,R*.045,-.5,0,7);g.fill();
       g.restore();g.globalAlpha=1}
     /* the wish appears big, letter by letter; then the letters tumble together into a round, fluffy ball, which pops into the star */
     if(T<POP+180){const squish=T>POP-350?Math.min(1,(T-POP+350)/350):0,bs=1-.25*Math.sin(squish*Math.PI)+.15*squish,fade=T>POP?1-(T-POP)/180:1;
