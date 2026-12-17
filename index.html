@@ -36,6 +36,7 @@ header .right{display:flex;align-items:center;gap:12px;color:var(--mute);font-si
 .wish input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #e9c46a88;background:#fff;font:16px Caveat,'Nanum Pen Script',system-ui;font-size:22px;color:#1f2a22;text-align:center}
 .wrow{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px}
 .btn.gold{background:#e9c46a;color:#1f2a22}
+.wnote{margin:10px 0 0;font-size:12px;color:#f6eedd99}
 .link{border:0;background:none;color:#f6eeddaa;text-decoration:underline;font-size:13px}
 @keyframes up{from{opacity:0;transform:translate(-50%,20px)}}
 #intro.fade{opacity:0}
@@ -138,6 +139,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <label for="wishin">what do you wish for this Christmas?</label>
     <input id="wishin" maxlength="40" placeholder="e.g. a cozy year with my people" enterkeyhint="done">
     <div class="wrow"><button class="btn gold" type="submit">send it to the star ✦</button><button class="link" type="button" id="wskip">skip</button></div>
+    <p class="wnote">your wish stays only on this phone ✦</p>
   </form>
 </section>
 
@@ -147,7 +149,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <h1>One wish, four poses.</h1>
     <p>Your wish is up on the star. Now step inside: the booth gives you a wishing pose and counts you in, four times. The strip slides out of the slot, develops, and your wish is written on it. Pick a film and a frame, write who it&rsquo;s for, and keep it.</p>
     <button class="btn" id="enter">Step inside</button>
-    <small>Your photos stay on this device. Nothing is uploaded.</small>
+    <small>Your photos and your wish stay on this device. Nothing is uploaded.</small>
   </div>
   <canvas id="hcv" aria-label="Strip preview"></canvas>
 </section>
