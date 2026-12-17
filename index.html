@@ -27,6 +27,8 @@ header .right{display:flex;align-items:center;gap:12px;color:var(--mute);font-si
 /* intro */
 #intro{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#1f4a35,#0c1d14 70%);color:#f6eedd;display:grid;place-items:center;overflow:hidden;z-index:5;transition:opacity .6s}
 #snow{position:absolute;inset:0;width:100%;height:100%}
+#star3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity 1s}#hvid.on{opacity:.6}
 .ibox{position:absolute;top:max(5vh,22px);left:0;right:0;text-align:center;pointer-events:none}
 #snow{cursor:pointer}
 .ititle{font-family:'DM Serif Display','Gowun Batang',serif;font-size:clamp(28px,6vw,44px);font-weight:700;letter-spacing:-.5px}
@@ -126,6 +128,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
   .thumbs div{width:60px}
 }
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <header>
@@ -134,7 +137,8 @@ input[type=range]{width:100%;accent-color:var(--green)}
 </header>
 
 <section id="intro">
-  <canvas id="snow" aria-label="A turning Christmas tree woven from everyone’s wishes. Tap it to add yours."></canvas>
+  <video id="hvid" playsinline muted hidden></video>
+  <canvas id="snow" aria-label="A turning Christmas tree woven from everyone’s wishes. Tap it to add yours."></canvas><canvas id="star3d"></canvas>
   <div class="ibox"><div class="ititle">Wish Booth</div><p class="isub" id="isub">tap the tree to make a wish</p></div>
   <form class="wish" id="wishf" hidden autocomplete="off">
     <label for="wishin">what do you wish for this Christmas?</label>
@@ -381,12 +385,12 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     lines.forEach((ln,li)=>{const tw=g.measureText(ln).width;let x=w/2-tw/2;for(const c of ln){const cw=g.measureText(c).width;if(c!==' ')P.push({ch:c,sx:x+cw/2,sy:y0+li*lh,n:n++});x+=cw}});
     const nP=P.length,ord=P.map((_,i)=>i).sort(()=>Math.random()-.5),rb=big*(.22*Math.sqrt(nP)+.15);
     ord.forEach((pi,k)=>{const r=rb*Math.sqrt((k+.5)/nP),a=k*2.39996;P[pi].bx=Math.cos(a)*r;P[pi].by=Math.sin(a)*r;P[pi].rt=(Math.random()-.5)*.9});
-    WS={t0:performance.now(),fs:big,R,rb,cx:w/2,cy:hh*.46,F,P,tr:[],sp:[]}}
+    WS={t0:performance.now(),dx:.55,dy:-1,fs:big,R,rb,cx:w/2,cy:hh*.46,F,P,tr:[],sp:[]}}
   /* letters swirl in and clump into a ball of light, which pops into a smooth gold star; then it shoots across the sky */
   const back=u=>{const c=1.9;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2)};
   function ritual(t,w,hh){const T=t-WS.t0,ws=WS,POP=2850,GA=1500;
-    g.globalAlpha=Math.min(.85,T/700);g.fillStyle='#030d08';g.fillRect(0,0,w,hh);g.globalAlpha=1;
-    const sh=Math.max(0,(T-3850)/850),se=sh*sh,X=ws.cx+(w*.8)*se,Y=ws.cy-(hh*.9)*se,pu=Math.min(1,Math.max(0,(T-POP)/550)),grow=pu>0?back(pu):0,sc=grow*(1-.85*Math.min(1,sh)),
+    g.globalAlpha=Math.min(ws.cam?.45:.85,T/700);g.fillStyle='#030d08';g.fillRect(0,0,w,hh);g.globalAlpha=1;
+    const sh=ws.launch?Math.max(0,(t-ws.launch)/850):0,se=sh*sh,X=ws.cx+ws.dx*w*.95*se,Y=ws.cy+ws.dy*hh*.95*se,pu=Math.min(1,Math.max(0,(T-POP)/550)),grow=pu>0?back(pu):0,sc=grow*(1-.85*Math.min(1,sh)),
       yaw=Math.sin((T-POP)/700)*.45+sh*7,pit=.12,cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp=Math.cos(pit),spp=Math.sin(pit),Fd=ws.R*4;
     const rot=v=>{const x=v[0]*cy_+v[2]*sy_,z0=-v[0]*sy_+v[2]*cy_,y=v[1]*cp-z0*spp,z=v[1]*spp+z0*cp;return[x,y,z]};
     const prj=v=>{const k=Fd/(Fd+v[2]);return[X+v[0]*k*sc,Y+v[1]*k*sc]};
@@ -401,17 +405,41 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     /* ball of light while the letters clump, then the star's halo */
     const orb=Math.min(1,Math.max(0,(T-GA-300)/(POP-GA-300)))*.35;
     if(T>GA&&T<POP+300){const k=T<POP?orb:1-(T-POP)/300;g.globalAlpha=k;const z=ws.rb*(1.2+2.2*orb)*(1+.06*Math.sin(t/120));g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.drawImage(spr('#ffd166'),X-z,Y-z,z*2,z*2)}
-    if(sc>0){g.globalAlpha=.75;const z=ws.R*3.3*sc*(1+.05*Math.sin(t/160));g.drawImage(spr('#ffd166'),X-z/2,Y-z/2,z,z)}
+    if(sc>0){g.globalAlpha=.4;const z=ws.R*3*sc*(1+.05*Math.sin(t/160));g.drawImage(spr('#a8d4ff'),X-z/2,Y-z/2,z,z)}
     g.globalCompositeOperation='source-over';
-    /* a soft, glowing star that matches the tree lights: a pale-gold, gently rounded body with a quiet bloom */
-    if(sc>0){const R=ws.R*sc,sq=1+.02*Math.sin(t/260),ang=Math.sin((T-POP)/520)*.15+sh*9;
-      g.save();g.translate(X,Y);g.rotate(ang);g.scale(sq,2-sq);
-      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?R*.44:R)*.86;V.push([Math.cos(a)*r,Math.sin(a)*r])}
-      const path=()=>{g.beginPath();V.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()};
-      const gr=g.createRadialGradient(-R*.12,-R*.2,R*.05,0,R*.05,R*1.05);gr.addColorStop(0,'#fffef6');gr.addColorStop(.5,'#fff2b0');gr.addColorStop(1,'#ffd772');
-      g.globalAlpha=1;g.lineJoin='round';g.lineWidth=R*.2;g.strokeStyle=gr;g.fillStyle=gr;g.shadowColor='rgba(255,226,140,.95)';g.shadowBlur=R*.5;path();g.stroke();g.shadowBlur=0;g.fill();
-      /* glossy highlight */
-      g.globalAlpha=.35;g.fillStyle='#ffffff';g.beginPath();g.ellipse(-R*.14,-R*.3,R*.1,R*.045,-.5,0,7);g.fill();
+    /* an icy glass-and-chrome star: blue body with light and dark facets, a thick bright glass rim, white glints */
+    if(S3)S3.draw(X,Y,sc>0?ws.R*sc*.72:0,Math.sin((T-POP)/900)*.35+sh*12,-.08+Math.sin((T-POP)/1100)*.05);
+    if(sc>0&&!S3){const R=ws.R*sc*.88,turn=Math.cos(Math.sin((T-POP)/700)*.5+sh*6),ang=-.1+Math.sin((T-POP)/900)*.08+sh*9,lt=Math.sin((T-POP)/600);
+      g.save();g.translate(X,Y);g.rotate(ang);g.scale(.85+.15*turn,1);
+      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.43:R;V.push([Math.cos(a)*r,Math.sin(a)*r])}
+      const star=(k=1)=>{g.beginPath();const P=V.map(v=>[v[0]*k,v[1]*k]),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],s0=m(P[9],P[0]);g.moveTo(s0[0],s0[1]);
+        for(let i=0;i<10;i++){const n=P[(i+1)%10];g.arcTo(P[i][0],P[i][1],n[0],n[1],R*k*(i%2?.18:.12))}g.closePath()};
+      /* cool glow */
+      g.shadowColor='rgba(140,195,255,.85)';g.shadowBlur=R*.5;g.fillStyle='#7fa9d8';star();g.fill();g.shadowBlur=0;
+      /* body */
+      let gr=g.createLinearGradient(-R*.8,-R,R*.7,R);gr.addColorStop(0,'#eef6ff');gr.addColorStop(.35,'#a9c9ee');gr.addColorStop(.7,'#4f79ad');gr.addColorStop(1,'#2a4a78');
+      g.fillStyle=gr;star();g.fill();
+      g.save();star();g.clip();
+      /* chrome facets: each wedge from the centre catches the light differently, and the light drifts as the star turns */
+      for(let i=0;i<10;i++){const a=V[i],b=V[(i+1)%10],mid=Math.atan2((a[1]+b[1])/2,(a[0]+b[0])/2),L=.5+.5*Math.cos(mid+2.3+lt*.6);
+        g.globalAlpha=.9;g.fillStyle=L>.55?`rgba(240,248,255,${(L-.55)*1.7})`:`rgba(15,38,80,${(.55-L)*1.4})`;g.beginPath();g.moveTo(0,0);g.lineTo(a[0]*1.05,a[1]*1.05);g.lineTo(b[0]*1.05,b[1]*1.05);g.closePath();g.fill()}
+      /* ridges to each point */
+      g.lineCap='round';for(let i=0;i<10;i+=2){const v=V[i],lg=g.createLinearGradient(0,0,v[0],v[1]);lg.addColorStop(0,'rgba(255,255,255,.9)');lg.addColorStop(1,'rgba(255,255,255,0)');
+        g.strokeStyle=lg;g.lineWidth=R*.03;g.globalAlpha=.8;g.beginPath();g.moveTo(0,0);g.lineTo(v[0]*.85,v[1]*.85);g.stroke()}
+      /* dark inner reflection just inside the rim, like thick curved glass */
+      g.globalAlpha=.55;g.strokeStyle='#1f3f6e';g.lineWidth=R*.07;g.shadowColor='#1f3f6e';g.shadowBlur=R*.08;star(.8);g.stroke();g.shadowBlur=0;
+      /* a hint of rainbow, like real glass */
+      if(g.createConicGradient){const cg=g.createConicGradient(t/2600,0,0);[['#cfe6ff',0],['#e6d9ff',.25],['#d6fff4',.5],['#fff3df',.75],['#cfe6ff',1]].forEach(([c,o])=>cg.addColorStop(o,c));
+        g.globalCompositeOperation='overlay';g.globalAlpha=.3;g.fillStyle=cg;g.fillRect(-R*1.2,-R*1.2,R*2.4,R*2.4);g.globalCompositeOperation='source-over'}
+      g.restore();
+      /* thick glass rim: dark outer line, bright inner line */
+      g.globalAlpha=.95;g.strokeStyle='#365d8f';g.lineWidth=R*.04;star();g.stroke();
+      g.strokeStyle='rgba(225,240,255,.95)';g.lineWidth=R*.05;star(.93);g.stroke();
+      g.strokeStyle='rgba(120,160,210,.6)';g.lineWidth=R*.02;star(.86);g.stroke();
+      /* white glints */
+      g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.ellipse(-R*.3,-R*.2,R*.07,R*.025,-.6,0,7);g.fill();
+      const glint=(x,y,z)=>{g.beginPath();g.moveTo(x,y-z);g.quadraticCurveTo(x,y,x+z,y);g.quadraticCurveTo(x,y,x,y+z);g.quadraticCurveTo(x,y,x-z,y);g.quadraticCurveTo(x,y,x,y-z);g.fill()};
+      const gz=R*(.09+.03*Math.sin(t/260));glint(V[8][0]*.62,V[8][1]*.62,gz);glint(V[4][0]*.6,V[4][1]*.6,gz*.7);
       g.restore();g.globalAlpha=1}
     /* the wish appears big, letter by letter; then the letters tumble together into a round, fluffy ball, which pops into the star */
     if(T<POP+180){const squish=T>POP-350?Math.min(1,(T-POP+350)/350):0,bs=1-.25*Math.sin(squish*Math.PI)+.15*squish,fade=T>POP?1-(T-POP)/180:1;
@@ -419,15 +447,58 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
           wob=e*3*Math.sin(t/110+q.n),tx=X+q.bx*bs+wob,ty=Y+q.by*bs+e*2.5*Math.cos(t/130+q.n*1.7),
           x=q.sx+(tx-q.sx)*e+Math.sin(u*Math.PI)*q.bx*.6,y=q.sy+(ty-q.sy)*e-Math.sin(u*Math.PI)*30+(1-ap)*18;
         g.globalAlpha=ap*fade;const z=ws.fs*1.56*(1-.22*e);g.save();g.translate(x,y);g.rotate(q.rt*e);g.drawImage(glyph(q.ch,'#fff1c4',true),-z/2,-z/2,z,z);g.restore()}}
-    if(T>4500){g.globalAlpha=Math.min(1,(T-4500)/350);g.fillStyle='#fffaf0';g.fillRect(0,0,w,hh)}
+    /* your hand, as a little light */
+    if(ws.hand&&!ws.launch){g.globalCompositeOperation='lighter';g.globalAlpha=.9;const z=46;g.drawImage(spr('#fff1c9'),ws.hand.x-z/2,ws.hand.y-z/2,z,z);g.globalCompositeOperation='source-over'}
+    if(T>POP+500&&!ws.armed){ws.armed=1;hint()}
+    if(!ws.launch&&T>POP+15000)launch(.55,-1);
+    if(ws.launch&&t-ws.launch>650){g.globalAlpha=Math.min(1,(t-ws.launch-650)/350);g.fillStyle='#fffaf0';g.fillRect(0,0,w,hh)}
     g.globalAlpha=1;
-    if(T>4900&&!ws.done){ws.done=1;$('intro').classList.add('fade');show('booth');setTimeout(()=>{$('intro').hidden=true;run=false},650)}}
+    if(ws.launch&&t-ws.launch>1050&&!ws.done){ws.done=1;stopHand();S3&&S3.draw(0,0,0,0,0);$('intro').classList.add('fade');show('booth');setTimeout(()=>{$('intro').hidden=true;run=false},650)}}
+  /* send the star with your hand: the camera watches for an upward swipe (MediaPipe hand landmarks, all on the device).
+     no camera, or no hand found? a tap sends it too */
+  /* the star itself is real 3D: a puffy, bevelled star with a glassy chrome finish and iridescence (three.js), lit by a studio environment.
+     if WebGL or the library can't load, the hand-drawn star is used instead */
+  let S3=null;
+  async function load3(){if(S3!==null)return;S3=false;try{const T=await import('three'),{RoomEnvironment}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js');
+    const r=new T.WebGLRenderer({canvas:$('star3d'),alpha:true,antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.35;r.outputColorSpace=T.SRGBColorSpace;
+    const sc=new T.Scene(),pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+    const cam=new T.OrthographicCamera(0,1,0,-1,-2000,2000),sh=new T.Shape(),P=[];
+    for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r0=i%2?.42:1;P.push(new T.Vector2(Math.cos(a)*r0,Math.sin(a)*r0))}
+    for(let i=0;i<10;i++){const p=P[i],a=P[(i+9)%10],b=P[(i+1)%10],rr=i%2?.13:.09,u=p.clone().add(a.clone().sub(p).setLength(rr)),v=p.clone().add(b.clone().sub(p).setLength(rr));
+      i?sh.lineTo(u.x,u.y):sh.moveTo(u.x,u.y);sh.quadraticCurveTo(p.x,p.y,v.x,v.y)}
+    /* an inflated, cushion-like star: rings from the centre to the rounded outline, bulging front and back */
+    const O=sh.getSpacedPoints(260);O.pop();const N=O.length,M=30,H=.3,pos=[],idx=[];
+    for(const sd of[1,-1])for(let j=0;j<=M;j++){const t=j/M,z=sd*H*Math.sqrt(Math.max(0,1-t*t));for(let i=0;i<N;i++)pos.push(O[i].x*t,O[i].y*t,z)}
+    const id=(sd,j,i)=>sd*(M+1)*N+j*N+(i%N);
+    for(let sd=0;sd<2;sd++)for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=id(sd,j,i),b=id(sd,j,i+1),c=id(sd,j+1,i),d=id(sd,j+1,i+1);sd?idx.push(a,b,c,b,d,c):idx.push(a,c,b,b,c,d)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+    const mat=new T.MeshPhysicalMaterial({color:0x8cc4ff,emissive:0x0d2a55,metalness:.72,roughness:.04,side:T.DoubleSide,clearcoat:1,clearcoatRoughness:.02,iridescence:.6,iridescenceIOR:1.4,envMapIntensity:2.6});
+    const mesh=new T.Mesh(geo,mat);mesh.visible=false;sc.add(mesh);const dl=new T.DirectionalLight(0xffffff,1.4);dl.position.set(-1,1.2,2);sc.add(dl);
+    S3={draw(X,Y,R,ry,rz){const w=innerWidth,h=innerHeight,c=r.domElement;if(c.width!==Math.round(w*r.getPixelRatio()))r.setSize(w,h,false);
+        cam.right=w;cam.bottom=-h;cam.updateProjectionMatrix();mesh.visible=R>0;mesh.position.set(X,-Y,0);mesh.scale.setScalar(Math.max(R,.001));mesh.rotation.set(-.12,ry,rz);r.render(sc,cam)}}}catch(e){S3=false}}
+  let hstream=null,hl=null;const hv=$('hvid');
+  function hint(){if(!WS||WS.launch)return;$('isub').textContent=WS.cam&&hl?'swipe your hand up to send your star ✦':'tap to send your star ✦'}
+  function launch(dx,dy){if(!WS||WS.launch)return;const l=Math.hypot(dx,dy)||1;WS.dx=dx/l;WS.dy=dy/l;WS.launch=performance.now();$('isub').textContent='make it come true ✦';tone(1568,.5,.08);tone(2093,.7,.05)}
+  function stopHand(){hstream?.getTracks().forEach(t=>t.stop());hstream=null;hv.srcObject=null;hv.classList.remove('on')}
+  async function startHand(){try{hstream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+      hv.srcObject=hstream;hv.hidden=false;await hv.play();hv.classList.add('on');if(WS)WS.cam=1}catch(e){return}
+    try{const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      hl=await V.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1})}catch(e){hl=null;return}
+    if(WS?.armed)hint();
+    const hist=[];let lt=-1;
+    (function loop(){if(!hstream||!WS||WS.launch)return;requestAnimationFrame(loop);if(hv.readyState<2||hv.currentTime===lt)return;lt=hv.currentTime;
+      const r=hl.detectForVideo(hv,performance.now()),m=r.landmarks?.[0];if(!m){WS.hand=null;hist.length=0;return}
+      const vw=hv.videoWidth,vh=hv.videoHeight,w=innerWidth,h=innerHeight,k=Math.max(w/vw,h/vh),x=(1-m[9].x)*vw*k+(w-vw*k)/2,y=m[9].y*vh*k+(h-vh*k)/2,now=performance.now();
+      WS.hand={x,y};hist.push([now,x,y]);while(hist.length&&now-hist[0][0]>400)hist.shift();
+      if(WS.armed&&hist.length>3){const[,x0,y0]=hist[0],dy=y-y0,dx=x-x0;if(dy<-h*.16&&Math.abs(dy)>Math.abs(dx)*.8)launch(dx/w,dy/h)}})()}
+  c.addEventListener('click',()=>{if(WS&&WS.armed&&!WS.launch)launch(.55,-1)});
   let asked=false;
-  c.onclick=()=>{if(asked)return;asked=true;$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
+  c.onclick=()=>{if(asked)return;asked=true;load3();$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
   const go=()=>{$('wishf').hidden=true;
     if(S.wish){MINE.push(S.wish);try{localStorage.setItem('my-wishes',JSON.stringify(MINE.slice(-20)))}catch(e){}
-      weave();$('isub').textContent='your wish is becoming a star…';wishStar(S.wish);tone(988,.4,.07);
-      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime()},2850);setTimeout(()=>{tone(1568,.5,.08);tone(2093,.7,.05)},3850)}
+      weave();$('isub').textContent='your wish is becoming a star…';wishStar(S.wish);startHand();tone(988,.4,.07);
+      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime()},2850)}
     else{$('isub').textContent='the tree is lighting up ✦';light()}};
   function light(){lit=performance.now();chime();setTimeout(()=>{show('home');$('intro').classList.add('fade')},1500);setTimeout(()=>{$('intro').hidden=true;run=false},2150)}
   $('wishf').onsubmit=e=>{e.preventDefault();S.wish=$('wishin').value.trim();$('wsh').value=S.wish;go()};
