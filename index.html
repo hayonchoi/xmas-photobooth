@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Merry Booth · Christmas photo booth</title>
-<meta name="claude:search" content="Merry Booth, a cozy Christmas photo booth web app in English. Tap a slowly turning glowing 3D Christmas tree of light particles to light it up and step inside, and the camera gives a pose prompt and counts you in four times. The four-photo strip slides out of a slot and develops, then you pick a film look (natural, silent night, b&amp;w, icicle, hot cocoa, super 8, blueprint, fireside), a frame (peppermint, midnight snow, evergreen, mulled wine, letter paper, plaid, cookie) and write a title, To, From and date. Save or share the strip. An original lo-fi hip-hop Christmas beat plays in the background.">
+<meta name="claude:search" content="Merry Booth, a cozy Christmas photo booth web app in English. Tap a slowly turning glowing 3D Christmas tree of light particles to light it up and step inside, and the camera gives a pose prompt and counts you in four times. The four-photo strip slides out of a slot and develops, then you pick a film look (natural, silent night, b&amp;w, icicle, hot cocoa, super 8, blueprint, fireside), a frame (peppermint, midnight snow, evergreen, mulled wine, letter paper, plaid, cookie) and write a title, To, From and date. Save or share the strip. An original upbeat hip-hop Christmas beat plays in the background.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Serif+Display&family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
@@ -403,37 +403,39 @@ $('share').onclick=async()=>{const b=await outBlob();try{await navigator.share({
 /* fonts may arrive after the first draw */
 for(const f of["700 80px Caveat","500 28px Caveat","52px 'DM Serif Display'","76px 'Nanum Pen Script'"])document.fonts?.load(f).then(redrawAll);document.fonts?.ready.then(redrawAll);
 
-/* ---------- background music: an original lo-fi hip-hop Christmas beat, synthesized live
-   (84 bpm swung drums, jazzy Rhodes chords, sub bass, sleigh-bell shaker, a little glockenspiel and vinyl crackle) ---------- */
-const MUS=(()=>{const B=60/84,ST=B/4,BAR=B*4,mf=m=>440*Math.pow(2,(m-69)/12);
-  const CH=[[48,[64,67,71,74]],[45,[60,64,67,71]],[50,[65,69,72,76]],[43,[65,69,71,76]]];   /* Cmaj9 · Am9 · Dm9 · G13 */
-  const MEL=[[[0,79],[6,76],[10,74]],[[2,76],[8,72],[14,71]],[[0,77],[4,76],[10,72]],[[3,74],[8,71],[12,67]]];
-  const KICK=[0,7,10],SNARE=[4,12];
-  let ac,out,lp,on=localStorage.getItem('xmas-music')!=='off',started=false,next=0,bar=0,timer,noise,crk;
-  const sw=s=>s%4===2?ST*.32:0;
+/* ---------- background music: an original upbeat hip-hop Christmas beat, synthesized live
+   (108 bpm: punchy kick and clap, rolling hi-hats, plucky synth stabs, 808 bass, sleigh bells and a bell hook) ---------- */
+const MUS=(()=>{const B=60/108,ST=B/4,BAR=B*4,mf=m=>440*Math.pow(2,(m-69)/12);
+  const CH=[[36,[64,67,72]],[33,[64,69,72]],[29,[65,69,72]],[31,[62,67,71]]];   /* C · Am · F · G */
+  const HOOK=[[[0,76],[2,79],[4,81],[6,79],[8,76],[11,74],[12,72]],[[0,76],[2,76],[4,79],[6,76],[8,72],[10,74],[14,76]],
+              [[0,77],[2,81],[4,84],[6,81],[8,77],[10,76],[12,74]],[[0,74],[3,74],[6,79],[8,77],[10,74],[12,71],[14,74]]];
+  const KICK=[0,6,10],CLAP=[4,12],STAB=[[0,.22],[3,.12],[6,.12],[10,.18],[13,.1]];
+  let ac,out,lp,on=localStorage.getItem('xmas-music')!=='off',started=false,next=0,bar=0,timer,noise;
   function env(g,t,v,a,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
-  function osc(f,t,d,v,type,a=.005,dest=out){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;env(g,t,v,a,d);o.connect(g).connect(dest);o.start(t);o.stop(t+d+.05);return o}
-  function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);env(g,t,.9,.003,.42);o.connect(g).connect(out);o.start(t);o.stop(t+.5)}
-  function nz(t,d,v,type,f,q=1){const s=ac.createBufferSource(),h=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;h.type=type;h.frequency.value=f;h.Q.value=q;env(g,t,v,.002,d);s.connect(h).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
-  function snare(t){nz(t,.22,.32,'bandpass',1800,.8);osc(190,t,.09,.12,'triangle')}
-  function rhodes(m,t,d,v){osc(mf(m),t,d,v,'sine',.012);osc(mf(m)*2.01,t,d*.35,v*.22,'sine',.004)}
-  function loop(t0,b){const[bs,ch]=CH[b%4];
-    for(let s=0;s<16;s++){const t=t0+s*ST+sw(s);
-      if(KICK.includes(s)||(b%4===3&&s===14))kick(t);
-      if(SNARE.includes(s))snare(t);
-      if(s%2===0)nz(t,s%4===0?.05:.035,s%4===0?.09:.06,'highpass',8000);
-      if(s%4===2)nz(t,.09,.05,'bandpass',9500,2)}            /* sleigh-bell shaker on the offbeats */
-    ch.forEach((m,i)=>rhodes(m,t0+i*.018,BAR*.9,.055));ch.slice(1).forEach(m=>rhodes(m,t0+10*ST+sw(10),BAR*.3,.025));
-    osc(mf(bs),t0,B*1.6,.22,'sine',.01);osc(mf(bs+7),t0+10*ST+sw(10),B*.9,.16,'sine',.01);
-    if(b%8>=4)for(const[s,m]of MEL[b%4])osc(mf(m+12),t0+s*ST+sw(s),.9,.035,'sine',.002)}   /* glockenspiel, every other phrase */
-  function tick(){if(!on)return;while(next<ac.currentTime+1.5){loop(next,bar);next+=BAR;bar++}timer=setTimeout(tick,300)}
-  function start(){if(!on)return;if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3400;lp.connect(ac.destination);
-      out=ac.createGain();out.gain.value=.5;out.connect(lp);
-      const n=ac.sampleRate*2;noise=ac.createBuffer(1,n,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-      const cb=ac.createBuffer(1,n,ac.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<n;i++)cd[i]=Math.random()<.0007?(Math.random()*2-1):(Math.random()*2-1)*.012;
-      crk=ac.createBufferSource();crk.buffer=cb;crk.loop=true;const cg=ac.createGain();cg.gain.value=.35;crk.connect(cg).connect(lp);crk.start()}
+  function osc(f,t,d,v,type,a=.004,dest=out){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;env(g,t,v,a,d);o.connect(g).connect(dest);o.start(t);o.stop(t+d+.05);return o}
+  function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.12);env(g,t,1,.002,.3);o.connect(g).connect(out);o.start(t);o.stop(t+.35)}
+  function nz(t,d,v,type,f,q=1){const s=ac.createBufferSource(),h=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;h.type=type;h.frequency.value=f;h.Q.value=q;env(g,t,v,.001,d);s.connect(h).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+  function clap(t){for(const k of[0,.012,.024])nz(t+k,.05,.35,'bandpass',1400,1.2);nz(t+.03,.18,.25,'bandpass',1200,.9)}
+  function bass(m,t,d){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(mf(m+12)*1.5,t);o.frequency.exponentialRampToValueAtTime(mf(m+12),t+.05);env(g,t,.5,.005,d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
+  function stab(notes,t,d,v){const f=ac.createBiquadFilter();f.type='lowpass';f.Q.value=4;f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(700,t+d);f.connect(out);
+    for(const m of notes){osc(mf(m),t,d,v,'sawtooth',.003,f);osc(mf(m)*1.004,t,d,v*.6,'square',.003,f)}}
+  function bell(m,t){osc(mf(m),t,.6,.09,'sine',.002);osc(mf(m)*2,t,.25,.035,'triangle',.002);osc(mf(m)*3.01,t,.12,.015,'sine',.002)}
+  function loop(t0,b){const[bs,ch]=CH[b%4],intro=b<2;
+    for(let s=0;s<16;s++){const t=t0+s*ST;
+      if(!intro&&(KICK.includes(s)||(b%2===1&&s===15)))kick(t);
+      if(!intro&&CLAP.includes(s))clap(t);
+      nz(t,.03,s%2?.05:.1,'highpass',9000);
+      if(b%4===3&&s>=12)nz(t+ST/2,.02,.06,'highpass',9500);      /* hi-hat roll into the next phrase */
+      if(s%4===2)nz(t,.08,.08,'bandpass',10000,2)}                 /* sleigh bells */
+    for(const[s,d]of STAB)stab(ch,t0+s*ST,d,.05);
+    if(!intro)for(const s of KICK)bass(bs,t0+s*ST,s===0?.5:.3);
+    if(b%8>=2)for(const[s,m]of HOOK[b%4])bell(m+12,t0+s*ST)}
+  function tick(){if(!on)return;while(next<ac.currentTime+1.2){loop(next,bar);next+=BAR;bar++}timer=setTimeout(tick,250)}
+  function start(){if(!on)return;if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();lp=ac.createDynamicsCompressor();lp.threshold.value=-14;lp.ratio.value=4;lp.connect(ac.destination);
+      out=ac.createGain();out.gain.value=.42;out.connect(lp);
+      const n=ac.sampleRate*2;noise=ac.createBuffer(1,n,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
     ac.resume();if(!started){started=true;next=ac.currentTime+.1;bar=0}clearTimeout(timer);tick()}
-  function stop(){clearTimeout(timer);if(ac){out.disconnect();out=ac.createGain();out.gain.value=.5;out.connect(lp);ac.suspend();started=false}}
+  function stop(){clearTimeout(timer);if(ac){out.disconnect();out=ac.createGain();out.gain.value=.42;out.connect(lp);ac.suspend();started=false}}
   function set(v){on=v;localStorage.setItem('xmas-music',v?'on':'off');const b=$('mus');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Music off':'Music on');v?start():stop()}
   $('mus').setAttribute('aria-pressed',on);
   $('mus').onclick=e=>{e.stopPropagation();set(!on)};
