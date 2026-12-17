@@ -26,7 +26,10 @@ body{margin:0;background:var(--red);color:var(--ink);font:15px/1.5 system-ui,-ap
 .tile .v{filter:grayscale(1) contrast(1.18) brightness(1.06)}
 .tile .g{position:absolute;inset:0;pointer-events:none;opacity:.25;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .cd{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(34px,8vh,80px)/1 'Rubik Doodle Shadow',cursive;color:#fff;text-shadow:0 2px 16px #000b;pointer-events:none}
-.shooting .tile{opacity:.3}.shooting .tile.on{opacity:1}.shooting .tile.done{opacity:.75}
+#grid{position:relative}.shooting .tile{opacity:.3}.shooting .tile.done{opacity:.75}
+/* while shooting, the frame being shot fills the whole booth window, like a real photo booth */
+.shooting .tile.on{position:absolute;inset:0;z-index:5;opacity:1;transition:none}.shooting .tile.on .cd{font-size:clamp(70px,20vh,170px)}
+.tile .frz{position:absolute;inset:0;width:100%;height:100%;z-index:3}
 .ctrl{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4px}
 #shut{width:66px;height:66px;border-radius:50%;border:5px solid var(--dark);background:radial-gradient(circle at 35% 30%,#ff5a5f,#c4101d 60%,#8a0a12);cursor:pointer;box-shadow:0 4px 0 #6d0810;transition:transform .1s,box-shadow .1s}
 #shut:active{transform:translateY(3px);box-shadow:0 1px 0 #6d0810}
@@ -273,14 +276,15 @@ function click(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)
   for(let j=0;j<n;j++){const t=j/ac.sampleRate;d[j]=(Math.random()*2-1)*Math.exp(-t*60)*(t<.012||t>.045?1:.25)}const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=.5;s.buffer=b;s.connect(g).connect(ac.destination);s.start()}catch(e){}}
 async function shoot(){
   if(busy||!src)return;busy=true;$('shut').disabled=true;shots.length=0;document.body.classList.add('shooting');
-  for(let i=0;i<SK.length;i++){const T=tiles[i];tiles.forEach(x=>x.d.classList.remove('on'));T.d.classList.add('on');
+  for(let i=0;i<SK.length;i++){const T=tiles[i];tiles.forEach(x=>x.d.classList.remove('on'));T.d.classList.add('on');fit();
     for(let n=3;n>0;n--){T.cd.textContent=n;await wait(800)}T.cd.textContent='';
     const o=document.createElement('canvas');o.width=480;o.height=640;const c=o.getContext('2d'),sk=document.createElement('canvas');sk.width=480;sk.height=640;
     drawPhoto(c,480,640,i);drawSkin(sk.getContext('2d'),480,640,i,performance.now()/1000);click();
     const f=$('flash');f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='';f.style.opacity=0});
     bw(o);c.drawImage(sk,0,0);shots.push(o);
-    T.d.classList.add('done');await wait(450)}
-  document.body.classList.remove('shooting');tiles.forEach(x=>x.d.classList.remove('on','done'));
+    o.className='frz';T.d.append(o);await wait(1100);o.remove();o.className='';
+    T.d.classList.remove('on');T.d.classList.add('done');fit();await wait(250)}
+  document.body.classList.remove('shooting');tiles.forEach(x=>x.d.classList.remove('on','done'));fit();
   await render();$('result').hidden=false;$('result').scrollTop=0;busy=false;$('shut').disabled=false;
 }
 
