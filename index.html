@@ -109,6 +109,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
 .seg button[aria-pressed=true]{border-color:var(--green);outline:1px solid var(--green)}
 .acts{margin-top:16px;display:grid;gap:8px}
 .acts .btn{width:100%}
+.done{display:grid;gap:8px;margin-top:10px;padding-top:16px;border-top:1px dashed var(--line)}
 .redo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .redo .ghost{padding:9px 4px}
 #msg{min-height:18px;margin:4px 0 0;font-size:13px;color:var(--green);text-align:center}
@@ -197,11 +198,11 @@ input[type=range]{width:100%;accent-color:var(--green)}
     </div>
     <div data-p="paper" hidden><div class="sw" id="papers"></div></div>
     <div class="acts">
-      <button class="btn" id="save">Save the strip</button>
-      <button class="btn share2" id="share" hidden>Share to Instagram or a friend</button>
       <div class="redo"><button class="ghost" data-r="0">Retake 1</button><button class="ghost" data-r="1">Retake 2</button><button class="ghost" data-r="2">Retake 3</button><button class="ghost" data-r="3">Retake 4</button></div>
       <button class="ghost" id="over">Start over</button>
-      <p id="msg"></p>
+      <div class="done"><button class="btn" id="save">Save the strip</button>
+      <button class="btn share2" id="share" hidden>Share to Instagram or a friend</button>
+      <p id="msg"></p></div>
     </div>
   </div>
 </section>
