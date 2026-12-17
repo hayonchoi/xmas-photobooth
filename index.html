@@ -37,6 +37,7 @@ header .right{display:flex;align-items:center;gap:12px;color:var(--mute);font-si
 .wrow{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px}
 .btn.gold{background:#e9c46a;color:#1f2a22}
 .wnote{margin:10px 0 0;font-size:12px;color:#f6eedd99}
+.credit{display:block;margin-top:8px;font-size:11px;opacity:.6}.credit a{color:inherit}
 .link{border:0;background:none;color:#f6eeddaa;text-decoration:underline;font-size:13px}
 @keyframes up{from{opacity:0;transform:translate(-50%,20px)}}
 #intro.fade{opacity:0}
@@ -150,6 +151,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <p>Your wish is up on the star. Now step inside: the booth gives you a wishing pose and counts you in, four times. The strip slides out of the slot, develops, and your wish is written on it. Pick a film and a frame, write who it&rsquo;s for, and keep it.</p>
     <button class="btn" id="enter">Step inside</button>
     <small>Your photos and your wish stay on this device. Nothing is uploaded.</small>
+    <small class="credit">Music: Mozart, theme from 12 Variations K.265 · piano by <a href="https://commons.wikimedia.org/wiki/File:Mozart_-_12_Variations_K._265_-_Stefano_Ligoratti.mp3" target="_blank" rel="noopener">Stefano Ligoratti</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, trimmed</small>
   </div>
   <canvas id="hcv" aria-label="Strip preview"></canvas>
 </section>
@@ -401,16 +403,25 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     if(T>GA&&T<POP+300){const k=T<POP?orb:1-(T-POP)/300;g.globalAlpha=k;const z=ws.rb*(1.2+2.2*orb)*(1+.06*Math.sin(t/120));g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.drawImage(spr('#ffd166'),X-z,Y-z,z*2,z*2)}
     if(sc>0){g.globalAlpha=.75;const z=ws.R*3.3*sc*(1+.05*Math.sin(t/160));g.drawImage(spr('#ffd166'),X-z/2,Y-z/2,z,z)}
     g.globalCompositeOperation='source-over';
-    /* a soft, puffy star: rounded points, pillow shading, a squishy wobble */
-    if(sc>0){const R=ws.R*sc,sq=1+.07*Math.sin(t/170),ang=Math.sin((T-POP)/520)*.18+sh*9;
+    /* a soft, glowing star that matches the tree lights: thin light rays behind, a pale-gold puffy body, a tiny sleepy smile */
+    if(sc>0){const R=ws.R*sc,sq=1+.06*Math.sin(t/170),ang=Math.sin((T-POP)/520)*.15+sh*9;
+      /* light rays, slowly turning */
+      g.save();g.translate(X,Y);g.globalCompositeOperation='lighter';g.rotate(t/4000);
+      for(let i=0;i<16;i++){const L=R*(i%2?1.45:2.3),wd=R*(i%2?.035:.06);g.rotate(Math.PI/8);const lg=g.createLinearGradient(0,0,0,-L);lg.addColorStop(0,'rgba(255,240,190,.55)');lg.addColorStop(1,'rgba(255,240,190,0)');
+        g.fillStyle=lg;g.globalAlpha=.8;g.beginPath();g.moveTo(-wd,0);g.lineTo(0,-L);g.lineTo(wd,0);g.closePath();g.fill()}
+      g.restore();g.globalCompositeOperation='source-over';
       g.save();g.translate(X,Y);g.rotate(ang);g.scale(sq,2-sq);
-      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?R*.47:R)*.84;V.push([Math.cos(a)*r,Math.sin(a)*r])}
-      /* a thick, round-jointed outline in the same gradient gives plump, rounded points */
-      g.beginPath();V.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();
-      const gr=g.createRadialGradient(-R*.2,-R*.28,R*.04,0,R*.05,R*1.1);gr.addColorStop(0,'#fffbe3');gr.addColorStop(.42,'#ffe061');gr.addColorStop(1,'#f3a712');
-      g.globalAlpha=1;g.lineJoin='round';g.lineWidth=R*.34;g.strokeStyle=gr;g.fillStyle=gr;g.stroke();g.fill();
-      g.globalAlpha=.5;g.fillStyle='#ffffff';g.beginPath();g.ellipse(-R*.18,-R*.3,R*.13,R*.07,-.55,0,7);g.fill();
-      g.globalAlpha=.3;g.beginPath();g.arc(-R*.38,-R*.16,R*.035,0,7);g.fill();
+      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?R*.5:R)*.8;V.push([Math.cos(a)*r,Math.sin(a)*r])}
+      const path=()=>{g.beginPath();V.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()};
+      const gr=g.createRadialGradient(-R*.12,-R*.2,R*.05,0,R*.05,R*1.05);gr.addColorStop(0,'#fffef6');gr.addColorStop(.5,'#fff2b0');gr.addColorStop(1,'#ffd772');
+      g.globalAlpha=1;g.lineJoin='round';g.lineWidth=R*.36;g.strokeStyle=gr;g.fillStyle=gr;g.shadowColor='rgba(255,226,140,.95)';g.shadowBlur=R*.5;path();g.stroke();g.shadowBlur=0;g.fill();
+      /* glossy highlight */
+      g.globalAlpha=.7;g.fillStyle='#ffffff';g.beginPath();g.ellipse(-R*.16,-R*.33,R*.12,R*.06,-.5,0,7);g.fill();
+      /* a tiny happy face */
+      g.globalAlpha=1;g.strokeStyle='#6b4a22';g.lineWidth=R*.032;g.lineCap='round';
+      for(const ex of[-.17,.17]){g.beginPath();g.arc(ex*R,-.02*R,R*.055,Math.PI*1.1,Math.PI*1.9);g.stroke()}
+      g.beginPath();g.arc(0,.08*R,R*.07,Math.PI*.15,Math.PI*.85);g.stroke();
+      g.globalAlpha=.45;g.fillStyle='#ffa3a3';for(const ex of[-.3,.3]){g.beginPath();g.ellipse(ex*R,.08*R,R*.07,R*.04,0,0,7);g.fill()}
       g.restore();g.globalAlpha=1}
     /* the wish appears big, letter by letter; then the letters tumble together into a round, fluffy ball, which pops into the star */
     if(T<POP+180){const squish=T>POP-350?Math.min(1,(T-POP+350)/350):0,bs=1-.25*Math.sin(squish*Math.PI)+.15*squish,fade=T>POP?1-(T-POP)/180:1;
@@ -506,67 +517,16 @@ $('share').onclick=async()=>{const b=await outBlob();try{await navigator.share({
 /* fonts may arrive after the first draw */
 for(const f of["700 80px Caveat","500 28px Caveat","52px 'DM Serif Display'","76px 'Nanum Pen Script'"])document.fonts?.load(f).then(redrawAll);document.fonts?.ready.then(redrawAll);
 
-/* ---------- background music: "Twinkle Twinkle Little Star" (traditional, public domain) as a jazz swing,
-   synthesized live: vibraphone melody, walking bass, ride cymbal and swung piano comping, through a warm reverb. ---------- */
-/* Public-domain songs arranged for the Wish Booth, synthesized live:
-   music-box melody, harp chords, pizzicato bass, sleigh bells and a light beat, through a warm reverb.
-   SONGS[k] = {name, bpm, beats per bar, chords per bar [bassMidi, [chord]], melody [[beat, midi, beats]]} */
-const SONGS={
- twinkle:{name:'Twinkle Twinkle Little Star',bpm:116,bpb:4,oct:12,ch:[[36, [64, 67, 72]], [41, [65, 69, 72]], [41, [65, 69, 72]], [43, [62, 67, 71]], [36, [64, 67, 72]], [43, [62, 67, 71]], [36, [64, 67, 72]], [43, [62, 67, 71]], [36, [64, 67, 72]], [41, [65, 69, 72]], [41, [65, 69, 72]], [36, [64, 67, 72]]],mel:[[0, 60, 1], [1, 60, 1], [2, 67, 1], [3, 67, 1], [4, 69, 1], [5, 69, 1], [6, 67, 2], [8, 65, 1], [9, 65, 1], [10, 64, 1], [11, 64, 1], [12, 62, 1], [13, 62, 1], [14, 60, 2], [16, 67, 1], [17, 67, 1], [18, 65, 1], [19, 65, 1], [20, 64, 1], [21, 64, 1], [22, 62, 2], [24, 67, 1], [25, 67, 1], [26, 65, 1], [27, 65, 1], [28, 64, 1], [29, 64, 1], [30, 62, 2], [32, 60, 1], [33, 60, 1], [34, 67, 1], [35, 67, 1], [36, 69, 1], [37, 69, 1], [38, 67, 2], [40, 65, 1], [41, 65, 1], [42, 64, 1], [43, 64, 1], [44, 62, 1], [45, 62, 1], [46, 60, 2]]},
-};
-{const T=SONGS.twinkle;
- SONGS.tw_piano={name:'Twinkle · piano & strings',bpm:92,bpb:4,oct:12,lead:'piano',style:'ballad',ch:T.ch,mel:T.mel};
- SONGS.tw_pop={name:'Twinkle · bright pop',bpm:124,bpb:4,oct:12,lead:'synth',style:'pop',ch:T.ch,mel:T.mel};
- SONGS.tw_jazz={name:'Twinkle · jazz swing',bpm:132,bpb:4,oct:12,lead:'vibes',style:'swing',
-  ch:[[36,[64,67,71]],[41,[64,69,72]],[38,[65,69,72]],[43,[65,71,74]],[36,[64,67,71]],[43,[65,71,74]],[45,[64,67,72]],[43,[65,71,74]],[36,[64,67,71]],[41,[64,69,72]],[38,[65,69,72]],[36,[64,67,71]]],mel:T.mel};}
-function makePlayer(){let ac,out,on=false,timer,next=0,pos=0,song=null,noise;
-  const mf=m=>440*Math.pow(2,(m-69)/12);
-  function env(g,t,v,a,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
-  function osc(f,t,d,v,type,a=.003){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;env(g,t,v,a,d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
-  function nz(t,d,v,type,f,q=1){const s=ac.createBufferSource(),h=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;h.type=type;h.frequency.value=f;h.Q.value=q;env(g,t,v,.001,d);s.connect(h).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
-  function box(m,t,d){const f=mf(m+song.oct);osc(f,t,Math.max(.5,d)+.6,.12,'sine',.002);osc(f*2,t,.4,.035,'sine',.002);osc(f*3.01,t,.15,.012,'sine',.001);osc(mf(m),t,d*.9,.03,'triangle',.01)}
-  function lp(o,t,f0,f1,dur){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);fl.Q.value=2;o.connect(fl);return fl}
-  function saw(f,t,d,v,f0,f1,a=.005){const g=ac.createGain();env(g,t,v,a,d);for(const det of[-7,7]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=det;lp(o,t,f0,f1,d).connect(g);o.start(t);o.stop(t+d+.05)}g.connect(out)}
-  function lead(m,t,d){const L=song.lead||'box',f=mf(m+song.oct);
-    if(L==='piano'){osc(f,t,Math.max(1,d*1.4),.16,'triangle',.003);osc(f*2,t,.6,.04,'sine',.002);osc(f/2,t,Math.max(1,d*1.2),.05,'sine',.003)}
-    else if(L==='synth'){saw(f,t,Math.max(.25,d*.9),.07,5000,900);osc(f*2,t,.15,.03,'square',.002)}
-    else if(L==='vibes'){osc(f,t,Math.max(1.2,d*1.5),.14,'sine',.002);osc(f*4,t,.25,.025,'sine',.001)}
-    else box(m,t,d)}
-  function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+.1);env(g,t,.55,.003,.25);o.connect(g).connect(out);o.start(t);o.stop(t+.3)}
-  function bar(t0,b){const S=song,B=60/S.bpm,[bs,ch]=S.ch[b%S.ch.length],n=S.bpb,st=S.style||'basic',sw=st==='swing'?2/3:.5;
-    if(st==='ballad'){osc(mf(bs),t0,B*n,.18,'sine',.02);saw(mf(bs+12),t0,B*n*1.05,.025,900,500,.5);ch.forEach(m=>saw(mf(m),t0,B*n*1.05,.02,1400,700,.6));
-      for(let i=0;i<n*2;i++){const m=[bs+12,ch[0],ch[1],ch[2]][i%4];osc(mf(m),t0+i*B/2,B*1.2,.045,'triangle',.004)}}
-    else if(st==='pop'){for(let i=0;i<n;i++){const t=t0+i*B;kick(t);if(i%2)nz(t,.18,.32,'bandpass',1500,.7);nz(t+B/2,.05,.12,'highpass',8000)}
-      for(let i=0;i<n*2;i++)saw(mf(bs+(i%2?12:0)),t0+i*B/2,B*.4,.09,1800,300);
-      for(const i of[0,1.5,3])ch.forEach(m=>saw(mf(m),t0+i*B,B*.35,.025,3000,800))}
-    else if(st==='swing'){const walk=[bs,bs+4,bs+7,bs+9];walk.forEach((m,i)=>osc(mf(m),t0+i*B,B*.9,.2,'triangle',.006));
-      for(let i=0;i<n;i++){const t=t0+i*B;nz(t,.25,.06,'highpass',7000);if(i%2)nz(t+B*sw,.15,.05,'highpass',7000)}
-      for(const i of[1+sw,3])ch.forEach(m=>osc(mf(m),t0+i*B,B*.5,.04,'triangle',.004))}
-    else for(let i=0;i<n;i++){const t=t0+i*B;
-      if(i===0){osc(mf(bs),t,B*1.6,.22,'triangle',.004);kick(t)}
-      else if(n===3){ch.forEach(m=>osc(mf(m),t,B*.6,.035,'triangle',.004))}
-      else{if(i===2){osc(mf(bs+7),t,B*1.2,.18,'triangle',.004);kick(t)}if(i%2===1){nz(t,.12,.2,'bandpass',1800,.8);ch.forEach(m=>osc(mf(m),t,B*.5,.03,'triangle',.004))}}
-      nz(t,.06,.07,'bandpass',9500,2);nz(t+B/2,.05,.05,'bandpass',9500,2)}
-    const start=b*n,end=start+n;for(const[bt,m,d]of S.mel){if(bt>=start&&bt<end){const x=bt-start,f=x%1;lead(m,t0+(Math.floor(x)+(f?sw*f*2:0))*B,d*B)}}}
-  function tick(){if(!on)return;const S=song,B=60/S.bpm;while(next<ac.currentTime+1.2){bar(next,pos);next+=B*S.bpb;pos=(pos+1)%S.ch.length}timer=setTimeout(tick,250)}
-  function init(){ac=new (window.AudioContext||window.webkitAudioContext)();const cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=3;cp.connect(ac.destination);
-    out=ac.createGain();out.gain.value=.5;const dry=ac.createGain();dry.gain.value=.85;const wet=ac.createConvolver(),wg=ac.createGain();wg.gain.value=.35;
-    const n=ac.sampleRate*2.2,ir=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}wet.buffer=ir;
-    out.connect(dry).connect(cp);out.connect(wet).connect(wg).connect(cp);
-    const m=ac.sampleRate*2;noise=ac.createBuffer(1,m,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<m;i++)d[i]=Math.random()*2-1}
-  let bus;
-  return{play(k){if(!ac){init();bus=out}clearTimeout(timer);if(out!==bus){out.gain.setValueAtTime(0,ac.currentTime);out.disconnect()}
-      out=ac.createGain();out.gain.value=1;out.connect(bus);song=SONGS[k];on=true;ac.resume();next=ac.currentTime+.1;pos=0;tick()},
-    stop(){on=false;clearTimeout(timer);ac&&ac.suspend()},resume(){if(ac&&song){on=true;ac.resume();next=Math.max(next,ac.currentTime+.05);tick()}},state(){return ac?ac.state+' '+(song?song.name:'')+' bar '+pos:'none'}}}
-
-const MUS=(()=>{const P=makePlayer();let on=localStorage.getItem('xmas-music')!=='off',playing=false;
-  function start(){if(!on)return;if(!playing){P.play('tw_jazz');playing=true}else P.resume()}
-  function set(v){on=v;localStorage.setItem('xmas-music',v?'on':'off');const b=$('mus');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Music off':'Music on');v?start():P.stop()}
+/* ---------- background music: the "Twinkle Twinkle Little Star" theme from Mozart's 12 Variations K.265,
+   a real piano recording by Stefano Ligoratti (CC BY 3.0, via Wikimedia Commons), trimmed to the theme and looped. ---------- */
+const MUS=(()=>{const au=new Audio('twinkle-piano.mp3');au.loop=true;au.volume=.55;au.preload='auto';let on=localStorage.getItem('xmas-music')!=='off';
+  function start(){if(on)au.play().catch(()=>{})}
+  function set(v){on=v;localStorage.setItem('xmas-music',v?'on':'off');const b=$('mus');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Music off':'Music on');v?start():au.pause()}
   $('mus').setAttribute('aria-pressed',on);$('mus').setAttribute('aria-label',on?'Music off':'Music on');
   $('mus').onclick=e=>{e.stopPropagation();set(!on)};
   /* browsers only allow sound after a tap, so the music starts on the first touch anywhere */
-  addEventListener('pointerdown',()=>{if(on&&!playing)start()},{capture:true});
-  return{set,state:P.state}})();window.MUS=MUS;
+  addEventListener('pointerdown',()=>{if(on&&au.paused)start()},{capture:true});
+  return{set,state:()=>(au.paused?'paused':'playing')+' '+au.currentTime.toFixed(1)}})();window.MUS=MUS;
 window.S=S;
 </script>
 </body>
