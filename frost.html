@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frost Window · Wish Booth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Serif+Display&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1a24;font:15px/1.4 system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+#bg,#vid,#fc{position:fixed;inset:0;width:100%;height:100%}
+#vid{object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .8s}#vid.on{opacity:1}
+#fc{cursor:crosshair}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 14px) 18px 0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3}
+.top a,.top button{pointer-events:auto}
+.logo{font-family:'DM Serif Display',serif;font-size:19px;text-shadow:0 1px 0 #fff8;color:#1f2a22;margin-left:14px;margin-top:10px;text-decoration:none}
+.ib{background:#0006;border:0;color:#fff;border-radius:99px;width:38px;height:38px;font-size:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#hint{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 64px);text-align:center;font-family:Caveat,'Nanum Pen Script',cursive;font-size:24px;color:#2a3d52;text-shadow:0 1px 0 #fff8;pointer-events:none;z-index:3;padding:0 20px;transition:opacity .6s}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:0 18px calc(env(safe-area-inset-bottom) + 22px);display:flex;gap:10px;justify-content:center;z-index:3}
+.bar button{border:0;border-radius:99px;padding:13px 20px;font:600 15px system-ui,sans-serif;cursor:pointer}
+#shot{background:#1d4a33;color:#fff;box-shadow:0 6px 20px #0004}
+#refrost{background:#ffffffd0;color:#1f2a22}
+#cd{position:fixed;inset:0;display:grid;place-items:center;font-family:'DM Serif Display',serif;font-size:min(34vw,200px);color:#fff;text-shadow:0 4px 30px #0007;pointer-events:none;z-index:4}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5;transition:opacity .5s}
+#out{position:fixed;inset:0;background:#0b141cf2;z-index:6;display:grid;place-items:center;padding:20px}
+#out[hidden]{display:none}
+#out img{max-width:min(88vw,420px);max-height:70vh;border-radius:6px;box-shadow:0 12px 40px #000a;display:block;margin:0 auto 16px}
+#out .row{display:flex;gap:10px;justify-content:center}
+#out button{border:0;border-radius:99px;padding:12px 20px;font:600 15px system-ui,sans-serif;cursor:pointer}
+#save{background:#fff;color:#1f2a22}#close{background:#ffffff26;color:#fff}
+#note{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 78px);text-align:center;font-size:12px;color:#1f2a22b0;pointer-events:none;z-index:3}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<video id="vid" playsinline muted autoplay></video>
+<canvas id="fc" aria-label="A frosted window. Draw in the frost to see through it."></canvas>
+<div class="top"><a class="logo" href="./">← Wish Booth</a><button class="ib" id="mus" aria-label="Music off">♪</button></div>
+<div id="hint">draw in the frost with your finger</div>
+<div id="note">your camera stays on this phone ✦ nothing is uploaded</div>
+<div class="bar"><button id="refrost">❄ frost again</button><button id="shot">📸 take photo</button></div>
+<div id="cd"></div><div id="flash"></div>
+<div id="out" hidden><div><img id="pimg" alt="Your frost window photo"><div class="row"><button id="save">Save</button><button id="close">Back</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const fc=$('fc'),g=fc.getContext('2d'),bg=$('bg'),vid=$('vid');
+let W,H,D,S,M,m,TEX;
+/* ---------- the frost: a texture of fern-like ice crystals on a cold misty pane ---------- */
+function makeTex(){const t=document.createElement('canvas');t.width=W*D;t.height=H*D;const x=t.getContext('2d');x.scale(D,D);
+  x.fillStyle='rgba(224,236,246,.86)';x.fillRect(0,0,W,H);
+  const vg=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(246,250,255,.75)');x.fillStyle=vg;x.fillRect(0,0,W,H);
+  for(let i=0;i<W*H/60;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.55)':'rgba(170,192,214,.35)';const r=Math.random()*1.4+.3;x.fillRect(Math.random()*W,Math.random()*H,r,r)}
+  /* fern crystals grow in from the edges */
+  x.lineCap='round';
+  const fern=(px,py,a,len,w,depth)=>{let L=0;x.lineWidth=w;x.strokeStyle=`rgba(255,255,255,${.35+.25*Math.random()})`;
+    while(L<len){const st=4+Math.random()*5,nx=px+Math.cos(a)*st,ny=py+Math.sin(a)*st;x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();px=nx;py=ny;L+=st;a+=(Math.random()-.5)*.25;
+      if(depth>0&&Math.random()<.32){const s=Math.random()<.5?1:-1;fern(px,py,a+s*(.9+Math.random()*.3),len*(.18+.2*Math.random())*(1-L/len),w*.7,depth-1);x.lineWidth=w}}};
+  const n=Math.round((W+H)/26);for(let i=0;i<n;i++){const e=Math.floor(Math.random()*4);let px,py,a;
+    if(e===0){px=Math.random()*W;py=0;a=Math.PI/2}else if(e===1){px=Math.random()*W;py=H;a=-Math.PI/2}else if(e===2){px=0;py=Math.random()*H;a=0}else{px=W;py=Math.random()*H;a=Math.PI}
+    fern(px,py,a+(Math.random()-.5)*1.2,Math.min(W,H)*(.15+.35*Math.random()),1.3,3)}
+  /* a few star-shaped flakes frozen to the glass */
+  for(let i=0;i<26;i++){const cx=Math.random()*W,cy=Math.random()*H,r=4+Math.random()*9;x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=1;
+    for(let k=0;k<6;k++){const a=k*Math.PI/3;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.stroke()}}
+  return t}
+/* the warm room behind the glass, used when there is no camera */
+function drawRoom(){bg.width=W*D;bg.height=H*D;const x=bg.getContext('2d');x.scale(D,D);
+  const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#3a2416');gr.addColorStop(1,'#1a0f0a');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  for(let i=0;i<46;i++){const r=10+Math.random()*Math.min(W,H)*.09,px=Math.random()*W,py=Math.random()*H,c=['255,190,110','255,220,150','255,140,90','255,240,200','190,230,170'][i%5];
+    const b=x.createRadialGradient(px,py,0,px,py,r);b.addColorStop(0,`rgba(${c},.55)`);b.addColorStop(.7,`rgba(${c},.18)`);b.addColorStop(1,`rgba(${c},0)`);x.fillStyle=b;x.fillRect(px-r,py-r,r*2,r*2)}}
+function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;S=Math.min(W,H);fc.width=W*D;fc.height=H*D;g.setTransform(D,0,0,D,0,0);
+  TEX=makeTex();M=document.createElement('canvas');M.width=W*D;M.height=H*D;m=M.getContext('2d');m.drawImage(TEX,0,0);drawRoom();drops.length=0}
+const drops=[];
+/* clearing the frost: a soft round brush, and drops of melt water that run down */
+function wipe(x,y,r,a=1){m.save();m.globalCompositeOperation='destination-out';const gr=m.createRadialGradient(x*D,y*D,0,x*D,y*D,r*D);
+  gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(.55,`rgba(0,0,0,${a*.9})`);gr.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=gr;m.fillRect((x-r)*D,(y-r)*D,r*2*D,r*2*D);m.restore()}
+let lastP=null;
+function stroke(x,y,r){if(lastP){const dx=x-lastP[0],dy=y-lastP[1],L=Math.hypot(dx,dy),n=Math.ceil(L/(r*.3));for(let i=1;i<=n;i++)wipe(lastP[0]+dx*i/n,lastP[1]+dy*i/n,r)}else wipe(x,y,r);
+  if(Math.random()<.035)drops.push({x:x+(Math.random()-.5)*r,y:y+r*.6,r:r*.28,v:.25+Math.random()*.35});lastP=[x,y];hideHint()}
+/* ---------- snow falling outside ---------- */
+const fl=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.0006+Math.random()*.0012,p:Math.random()*6}));
+let cur=null,regrow=true,busy=false;
+function frame(t){g.clearRect(0,0,W,H);
+  if(regrow){m.save();m.globalAlpha=.0007;m.drawImage(TEX,0,0);m.restore()}
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.y+=d.v;d.v=Math.min(1.4,d.v+.004);d.r*=.9985;wipe(d.x,d.y,d.r,.8);if(d.y>H||d.r<1)drops.splice(i,1)}
+  g.drawImage(M,0,0,W,H);
+  g.fillStyle='#fff';for(const s of fl){s.y+=s.v;s.x+=Math.sin(t/1500+s.p)*.0003;if(s.y>1.02){s.y=-.02;s.x=Math.random()}g.globalAlpha=.5+.4*Math.sin(t/700+s.p);g.beginPath();g.arc(s.x*W,s.y*H,s.r,0,7);g.fill()}
+  g.globalAlpha=1;frameBars(g,W,H);
+  if(cur){g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2;g.beginPath();g.arc(cur.x,cur.y,cur.r,0,7);g.stroke()}
+  requestAnimationFrame(frame)}
+/* a simple white window frame, drawn into the photo too */
+function frameBars(x,w,h){const b=Math.max(10,Math.min(w,h)*.035);x.save();x.fillStyle='#f4efe6';x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=b*.8;
+  x.beginPath();x.rect(0,0,w,h);x.roundRect?x.roundRect(b,b,w-2*b,h-2*b,b*.4):x.rect(b,b,w-2*b,h-2*b);x.fill('evenodd');x.restore()}
+/* ---------- touch and mouse ---------- */
+let down=false;
+fc.addEventListener('pointerdown',e=>{down=true;lastP=null;stroke(e.clientX,e.clientY,S*.035)});
+fc.addEventListener('pointermove',e=>{if(down)stroke(e.clientX,e.clientY,S*.035)});
+addEventListener('pointerup',()=>{down=false;lastP=null});
+$('refrost').onclick=()=>{m.save();m.globalAlpha=.85;m.drawImage(TEX,0,0);m.restore();drops.length=0};
+/* ---------- camera and hands ---------- */
+let stream=null,hl=null,hasCam=false;
+async function startCam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=stream;await vid.play();vid.classList.add('on');bg.style.display='none';hasCam=true}catch(e){return}
+  try{const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    hl=await V.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1})}catch(e){return}
+  setHint('☝ draw in the frost · 🖐 wipe · ✌ hold for a photo');handLoop()}
+let lt=-1,sm=null,peaceT=0,lastG='';
+function handLoop(){requestAnimationFrame(handLoop);if(busy||vid.readyState<2||vid.currentTime===lt)return;lt=vid.currentTime;
+  const r=hl.detectForVideo(vid,performance.now()),L=r.landmarks?.[0];if(!L){cur=null;lastP=null;sm=null;peaceT=0;return}
+  const vw=vid.videoWidth,vh=vid.videoHeight,k=Math.max(W/vw,H/vh),map=p=>[(1-p.x)*vw*k+(W-vw*k)/2,p.y*vh*k+(H-vh*k)/2];
+  const d2=(a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y),ext=(tip,pip)=>d2(0,tip)>d2(0,pip)*1.12;
+  const I=ext(8,6),Mi=ext(12,10),R=ext(16,14),P=ext(20,18);
+  let gs=I&&!Mi&&!R&&!P?'point':I&&Mi&&R&&P?'palm':I&&Mi&&!R&&!P?'peace':'none';
+  const pt=map(gs==='palm'?L[9]:L[8]);sm=sm?[sm[0]+(pt[0]-sm[0])*.55,sm[1]+(pt[1]-sm[1])*.55]:pt;
+  if(gs!==lastG){lastP=null;lastG=gs}
+  if(gs==='point'){cur={x:sm[0],y:sm[1],r:S*.035};stroke(sm[0],sm[1],S*.035)}
+  else if(gs==='palm'){cur={x:sm[0],y:sm[1],r:S*.1};stroke(sm[0],sm[1],S*.1)}
+  else{cur={x:sm[0],y:sm[1],r:6};lastP=null}
+  if(gs==='peace'){peaceT=peaceT||performance.now();if(performance.now()-peaceT>700){peaceT=0;shoot()}}else peaceT=0}
+/* ---------- the photo ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function shoot(){if(busy)return;busy=true;regrow=false;cur=null;
+  for(const n of[3,2,1]){$('cd').textContent=n;await sleep(800)}$('cd').textContent='';
+  const c=document.createElement('canvas'),Z=2,w=W,h=H;c.width=w*Z;c.height=h*Z;const x=c.getContext('2d');x.scale(Z,Z);
+  if(hasCam){const vw=vid.videoWidth,vh=vid.videoHeight,k=Math.max(w/vw,h/vh);x.save();x.translate(w,0);x.scale(-1,1);x.drawImage(vid,(w-vw*k)/2,(h-vh*k)/2,vw*k,vh*k);x.restore()}else x.drawImage(bg,0,0,w,h);
+  x.drawImage(M,0,0,w,h);frameBars(x,w,h);
+  x.fillStyle='#3a4a5c';x.font=`700 ${Math.round(S*.06)}px Caveat,'Nanum Pen Script',cursive`;x.textAlign='center';x.fillText('first frost ✦ 2026',w/2,h-Math.max(10,S*.035)-S*.045);
+  $('flash').style.transition='none';$('flash').style.opacity=1;requestAnimationFrame(()=>{$('flash').style.transition='opacity .6s';$('flash').style.opacity=0});
+  tone(1568,.4,.06);
+  c.toBlob(b=>{shotBlob=b;$('pimg').src=URL.createObjectURL(b);$('out').hidden=false},'image/jpeg',.92)}
+let shotBlob=null;
+$('shot').onclick=shoot;
+$('close').onclick=()=>{$('out').hidden=true;busy=false;regrow=true};
+$('save').onclick=async()=>{const f=new File([shotBlob],'frost-window.jpg',{type:'image/jpeg'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(shotBlob);a.download='frost-window.jpg';a.click()};
+/* ---------- little things ---------- */
+let hintGone=false;function setHint(s){$('hint').textContent=s;$('hint').style.opacity=1;hintGone=false}
+function hideHint(){if(hintGone)return;hintGone=true;setTimeout(()=>{$('hint').style.opacity=.0},2500)}
+let AC=null;function tone(f,d,v){try{AC=AC||new AudioContext();const o=AC.createOscillator(),q=AC.createGain();o.frequency.value=f;o.type='sine';q.gain.setValueAtTime(v,AC.currentTime);q.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(q).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const au=new Audio('twinkle-piano.mp3');au.loop=true;au.volume=.5;let mon=localStorage.getItem('xmas-music')!=='off';
+const setM=v=>{mon=v;localStorage.setItem('xmas-music',v?'on':'off');$('mus').style.opacity=v?1:.45;$('mus').setAttribute('aria-label',v?'Music off':'Music on');v?au.play().catch(()=>{}):au.pause()};
+$('mus').onclick=e=>{e.stopPropagation();setM(!mon)};$('mus').style.opacity=mon?1:.45;
+addEventListener('pointerdown',()=>{if(mon&&au.paused)au.play().catch(()=>{})},{capture:true});
+size();addEventListener('resize',()=>{if(Math.abs(innerWidth-W)>40||Math.abs(innerHeight-H)>120)size()});
+requestAnimationFrame(frame);startCam();
+</script>
+</body>
+</html>
