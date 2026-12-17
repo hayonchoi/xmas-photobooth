@@ -312,7 +312,7 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
 
 /* intro: a slowly turning 3D tree woven from wishes, written letter by letter along a spiral, with fairy lights and a star.
    Tap it, write a wish: it flies up as a star, joins the spiral near the top (highlighted), and the tree lights up. */
-(()=>{const c=$('snow'),g=c.getContext('2d');let run=true,lit=-1,fl=[],fly=null,mine=-1;
+(()=>{const c=$('snow'),g=c.getContext('2d');let run=true,lit=-1,fl=[],fly=null,mine=-1,WS=null;
   /* real wishes: themes from 2026 surveys (Korea: health first, then stability, growth, ease and plenty; US/UK: exercise, saving money, mental health)
      and Christmas wish cards (family health and happiness) */
   const SAMPLE=['우리 가족 건강','건강하게만 지내기','exercise more 🏃','엄마 아빠 오래오래 건강','save more money','마음이 편안한 한 해','취업 성공 🙏','take care of my mental health','올해는 꼭 운동','적금 만기까지 버티기','가족 모두 행복','더 성장하는 한 해','sleep better','좀 더 여유롭게','eat healthier','부자 되게 해주세요','안정적인 한 해','로또 1등','pay off my debt','다이어트 성공','연애하고 싶어요 💌','more time with family','합격하게 해주세요','친구들이랑 여행','수도권으로 이사','less screen time','이직 성공','spend less, save more','아프지 말자 우리','read more books','부모님께 효도','be kind to myself','최애 만나기 ⭐','우리 강아지 건강 🐶','a calm, stable year','월급 올라라','learn something new','내 집 마련','hug my people more','맑은 하늘, 깨끗한 공기'];
@@ -361,13 +361,39 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
       g.globalAlpha=1;const z=S0*.12;g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);if(u>=1)fly=null}
     g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#fff3c4';g.font=`${S0*.07*pu}px serif`;g.fillText('★',sx,sy);
     if(L>.7){g.globalAlpha=(L-.7)*1.4;g.fillStyle='#fff8e6';g.fillRect(0,0,w,hh)}g.globalAlpha=1;
+    if(WS)ritual(t,w,hh);
     requestAnimationFrame(f)})(0);
+  /* your wish becomes a star: its letters gather into a big five-point star, which then shoots across the sky */
+  const ease=u=>1-Math.pow(1-u,3);
+  function starPts(n,R){const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.42:R;V.push([Math.cos(a)*r,Math.sin(a)*r])}
+    const seg=V.map((v,i)=>{const u=V[(i+1)%10];return[v,u,Math.hypot(u[0]-v[0],u[1]-v[1])]}),per=seg.reduce((a,x)=>a+x[2],0),out=[];
+    for(let k=0;k<n;k++){let d=k/n*per;for(const[v,u,l]of seg){if(d<=l){out.push([v[0]+(u[0]-v[0])*d/l,v[1]+(u[1]-v[1])*d/l]);break}d-=l}}return out}
+  function wishStar(text){const w=innerWidth,hh=innerHeight,ch=[...text.replace(/\s+/g,' ')],fs=Math.min(w*.08,38),R=Math.min(w*.4,hh*.3),N=Math.max(60,Math.min(90,ch.length*4)),
+      pts=starPts(N,R),lw=Math.min(w*.9,ch.length*fs*.62),x0=w/2-lw/2,ty=hh*.6;
+    WS={t0:performance.now(),fs,R,cx:w/2,cy:hh*.47,tr:[],sp:[],P:pts.map(([px,py],i)=>{const j=i%ch.length;return{ch:ch[j],sx:x0+(j+.5)*lw/ch.length,sy:ty,px,py,d:(i/N)*380}})}}
+  function ritual(t,w,hh){const T=t-WS.t0,ws=WS;
+    g.globalAlpha=Math.min(.82,T/700);g.fillStyle='#030d08';g.fillRect(0,0,w,hh);g.globalAlpha=1;
+    const sh=Math.max(0,(T-2300)/900),se=sh*sh,X=ws.cx+(w*.75)*se,Y=ws.cy-(hh*.85)*se,sc=1-.85*Math.min(1,sh),rot=T/2600+sh*2.5,cr=Math.cos(rot),sr=Math.sin(rot);
+    if(sh>0){ws.tr.push([X,Y,sc]);if(ws.tr.length>40)ws.tr.shift();g.globalCompositeOperation='lighter';
+      ws.tr.forEach(([a,b,s2],n)=>{const k=n/ws.tr.length;g.globalAlpha=k*.7;const z=ws.R*.55*s2*k+6;g.drawImage(spr(n%3?'#ffd166':'#fff1c9'),a-z/2,b-z/2,z,z)});
+      for(let i=0;i<3;i++)ws.sp.push({x:X,y:Y,vx:(Math.random()-.5)*3-1.5,vy:(Math.random()-.5)*3+1.5,l:1});}
+    g.globalCompositeOperation='lighter';for(const p of ws.sp){p.x+=p.vx;p.y+=p.vy;p.l-=.025;if(p.l>0){g.globalAlpha=p.l;g.drawImage(spr('#ffe7a3'),p.x-5,p.y-5,10,10)}}ws.sp=ws.sp.filter(p=>p.l>0);
+    const glow=Math.min(1,Math.max(0,(T-1100)/500));if(glow>0){g.globalAlpha=glow*(1-Math.min(1,sh))*.9+(sh>0?.5:0);const z=ws.R*3.2*sc*(1+.06*Math.sin(t/150));g.drawImage(spr('#ffd166'),X-z/2,Y-z/2,z,z)}
+    if(glow>0){g.save();g.translate(X,Y);g.rotate(rot);g.scale(sc,sc);g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?ws.R*.42:ws.R;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();
+      const gr=g.createRadialGradient(0,0,0,0,0,ws.R);gr.addColorStop(0,'#fff6d0');gr.addColorStop(1,'#ffd16600');g.globalAlpha=glow*.55;g.fillStyle=gr;g.fill();g.restore()}
+    g.globalCompositeOperation='source-over';
+    for(const q of ws.P){const u=Math.min(1,Math.max(0,(T-200-q.d)/900)),e=ease(u),px=q.px*cr-q.py*sr,py=q.px*sr+q.py*cr,
+        x=q.sx+(X+px*sc-q.sx)*e,y=q.sy+(Y+py*sc-q.sy)*e+Math.sin(u*Math.PI)*-40;
+      g.globalAlpha=Math.min(1,.4+T/300);const z=ws.fs*1.7*(1-.2*e)*Math.max(.3,sc);g.drawImage(glyph(q.ch,glow>.5?'#fffbe9':'#fff1c4',true),x-z/2,y-z/2,z,z)}
+    if(T>3000){g.globalAlpha=Math.min(1,(T-3000)/350);g.fillStyle='#fffaf0';g.fillRect(0,0,w,hh)}
+    g.globalAlpha=1;
+    if(T>3400&&!ws.done){ws.done=1;$('intro').classList.add('fade');show('booth');setTimeout(()=>{$('intro').hidden=true;run=false},650)}}
   let asked=false;
   c.onclick=()=>{if(asked)return;asked=true;$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
   const go=()=>{$('wishf').hidden=true;
     if(S.wish){MINE.push(S.wish);try{localStorage.setItem('my-wishes',JSON.stringify(MINE.slice(-20)))}catch(e){}
-      $('isub').textContent='your wish is on its way ✦';fly={t0:performance.now(),x:innerWidth/2,y:innerHeight*.82,tr:[]};tone(988,.3,.07);
-      setTimeout(()=>{weave();$('isub').textContent='your wish is on the tree ✦';tone(1568,.6,.08)},1250);setTimeout(light,2600)}
+      weave();$('isub').textContent='your wish is becoming a star…';wishStar(S.wish);tone(988,.4,.07);
+      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime()},1500);setTimeout(()=>{tone(1568,.5,.08);tone(2093,.7,.05)},2300)}
     else{$('isub').textContent='the tree is lighting up ✦';light()}};
   function light(){lit=performance.now();chime();setTimeout(()=>{show('home');$('intro').classList.add('fade')},1500);setTimeout(()=>{$('intro').hidden=true;run=false},2150)}
   $('wishf').onsubmit=e=>{e.preventDefault();S.wish=$('wishin').value.trim();$('wsh').value=S.wish;go()};
