@@ -48,16 +48,23 @@ let W,H,S,D;
 /* ---------- the snow is a height map: white = deep snow, black = bare glass ---------- */
 const HS=.6;let HM,h;            // height canvas at 60% of screen size; linear filtering smooths it
 const BASE=.78;                   // a full, settled snow cover
-function hFill(a){h.globalCompositeOperation='source-over';h.globalAlpha=Math.min(1,a);const v=BASE*255|0;h.fillStyle=`rgb(${v},${v},${v})`;h.fillRect(0,0,HM.width,HM.height);h.globalAlpha=1}
+let DR=null;
+/* the settled snow is not flat: soft, wide drifts, made by blowing up a few random greys with smoothing */
+function drifts(){const c=document.createElement('canvas');c.width=HM.width;c.height=HM.height;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  const v=BASE*255|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(0,0,c.width,c.height);
+  for(const[n,amp,al]of[[5,20,1],[11,10,.6]]){const t=document.createElement('canvas'),tw=n,th=Math.round(n*c.height/c.width)+1;t.width=tw;t.height=th;const y=t.getContext('2d'),d=y.createImageData(tw,th);
+    for(let i=0;i<tw*th;i++){const q=v+(Math.random()-.5)*2*amp;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=q;d.data[i*4+3]=255}y.putImageData(d,0,0);x.globalAlpha=al;x.drawImage(t,0,0,c.width,c.height)}
+  x.globalAlpha=1;return c}
+function hFill(a){if(!DR)DR=drifts();h.globalCompositeOperation='source-over';h.globalAlpha=Math.min(1,a);h.drawImage(DR,0,0);h.globalAlpha=1}
 /* soft stamps used to dig, pile and drop snow */
 const blob=(inner,outer)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
   gr.addColorStop(0,inner);gr.addColorStop(.55,inner);gr.addColorStop(1,outer);x.fillStyle=gr;x.fillRect(0,0,128,128);return c};
 const DIG=blob('rgba(0,0,0,1)','rgba(0,0,0,0)'),PUFF=blob('rgba(255,255,255,1)','rgba(255,255,255,0)');
 const RIM=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
-  gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.62,'rgba(255,255,255,0)');gr.addColorStop(.8,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return c})();
+  gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.74,'rgba(255,255,255,0)');gr.addColorStop(.86,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return c})();
 function stamp(img,x,y,r,a,op){h.globalCompositeOperation=op;h.globalAlpha=a;h.drawImage(img,(x-r)*HS,(y-r)*HS,r*2*HS,r*2*HS);h.globalAlpha=1;h.globalCompositeOperation='source-over'}
 /* digging: the snow is pushed aside and piles up along the edge of the groove */
-function dig(x,y,r){stamp(DIG,x,y,r,.9,'source-over');stamp(RIM,x,y,r*1.25,.07,'lighter')}
+function dig(x,y,r){stamp(DIG,x,y,r,.9,'source-over');stamp(RIM,x,y,r*1.32,.06,'lighter')}
 let lastP=null;
 function stroke(x,y,r){if(lastP){const dx=x-lastP[0],dy=y-lastP[1],L=Math.hypot(dx,dy),n=Math.ceil(L/(r*.25));for(let i=1;i<=n;i++)dig(lastP[0]+dx*i/n,lastP[1]+dy*i/n,r)}else dig(x,y,r);lastP=[x,y];hideHint()}
 /* ---------- WebGL: light the snow surface ---------- */
@@ -71,13 +78,13 @@ void main(){
   float dx=hh(uv+vec2(uPx.x,0.))-hh(uv-vec2(uPx.x,0.)),dy=hh(uv+vec2(0.,uPx.y))-hh(uv-vec2(0.,uPx.y));
   float dx2=hh(uv+vec2(uPx.x*3.,0.))-hh(uv-vec2(uPx.x*3.,0.)),dy2=hh(uv+vec2(0.,uPx.y*3.))-hh(uv-vec2(0.,uPx.y*3.));
   vec2 fc=gl_FragCoord.xy;
-  float g1=hash(floor(fc*.5)),g2=hash(floor(fc*.18)+7.);
-  vec3 N=normalize(vec3(-(dx*7.+dx2*2.5)-(g1-.5)*.18,-(dy*7.+dy2*2.5)-(g2-.5)*.18,1.));
+  float g1=hash(floor(fc)),g2=hash(floor(fc*.5)+7.);
+  vec3 N=normalize(vec3(-(dx*6.+dx2*2.)-(g1-.5)*.07,-(dy*6.+dy2*2.)-(g2-.5)*.04,1.));
   vec3 L=normalize(vec3(-.45,.6,.7));
   float dif=max(dot(N,L),0.);
   /* snow: bright where it faces the light, cool blue in its shadows */
-  vec3 snow=mix(vec3(.58,.66,.80),vec3(1.,.995,.985),smoothstep(.15,1.,dif));
-  snow*=.95+.05*g1;
+  vec3 snow=mix(vec3(.66,.73,.85),vec3(1.,.997,.99),smoothstep(.2,.95,dif));
+  snow*=.97+.03*g1;
   /* glitter: a few grains catch the light and twinkle */
   float s=hash(floor(fc/1.6));float tw=.5+.5*sin(uT*2.3+s*80.);
   snow+=vec3(1.)*step(.9965,s)*tw*smoothstep(.55,.95,dif)*.9;
@@ -92,7 +99,7 @@ void main(){
   back*=mix(.82,1.,smoothstep(.0,.06,h0));
   /* deep snow still lets a soft, blurred you show through, so you can see where your hand is */
   vec3 col=mix(back,snow,a);
-  col=mix(col,mix(snow,blur*1.1+.18,.36),a*uHasV*.85);
+  col=mix(col,mix(snow,blur*1.1+.2,.24),a*uHasV*.8);
   gl_FragColor=vec4(col,1.);
 }`;
 function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x}
@@ -110,22 +117,22 @@ let cover=0,snowing=true;
 function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;S=Math.min(W,H);
   cv.width=W*D;cv.height=H*D;gl.viewport(0,0,cv.width,cv.height);ov.width=W*D;ov.height=H*D;o.setTransform(D,0,0,D,0,0);
   HM=document.createElement('canvas');HM.width=Math.round(W*HS);HM.height=Math.round(H*HS);h=HM.getContext('2d');
-  h.fillStyle='#000';h.fillRect(0,0,HM.width,HM.height);cover=0;gl.uniform2f(U('uPx'),1/HM.width,1/HM.height)}
+  h.fillStyle='#000';h.fillRect(0,0,HM.width,HM.height);cover=0;DR=null;gl.uniform2f(U('uPx'),1/HM.width,1/HM.height)}
 /* ---------- snow falling and settling ---------- */
 function settle(dt){if(!snowing)return;
   /* the first few seconds: the screen snows over */
   if(cover<1){cover=Math.min(1,cover+dt/4200);hFill(.035*dt/16)}
   /* then it keeps snowing gently, slowly filling grooves back in */
   else hFill(.00035*dt/16);
-  if(Math.random()<dt/16*.6)stamp(PUFF,Math.random()*W,Math.random()*H,S*(.01+Math.random()*.018),.04,'lighter')}
+}
 const fl=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*2.4,v:.0009+Math.random()*.0018,p:Math.random()*6}));
 /* ---------- snowballs ---------- */
 const balls=[];
 function throwAt(x,y,from){balls.push({x0:from?from[0]:x+(Math.random()-.5)*S*.3,y0:from?from[1]:H+S*.1,x,y,t0:performance.now(),dur:380,r:S*(.07+Math.random()*.02)});whoosh()}
 function splat(x,y,r){thud();shake=1;
   /* a lump of snow: piled high in the middle, scattered crumbs around */
-  for(let i=0;i<16;i++){const a=Math.random()*6.283,d=Math.random()*r*.6;stamp(PUFF,x+Math.cos(a)*d,y+Math.sin(a)*d*.85,r*(.35+Math.random()*.35),.32,'lighter')}
-  for(let i=0;i<18;i++){const a=Math.random()*6.283,d=r*(.75+Math.random()*.8);stamp(PUFF,x+Math.cos(a)*d,y+Math.sin(a)*d,r*(.06+Math.random()*.1),.6,'lighter')}}
+  for(let i=0;i<16;i++){const a=Math.random()*6.283,d=Math.random()*r*.6;stamp(PUFF,x+Math.cos(a)*d,y+Math.sin(a)*d*.85,r*(.45+Math.random()*.35),.16,'lighter')}
+  for(let i=0;i<10;i++){const a=Math.random()*6.283,d=r*(.75+Math.random()*.6);stamp(PUFF,x+Math.cos(a)*d,y+Math.sin(a)*d,r*(.05+Math.random()*.07),.35,'lighter')}}
 function ballDraw(x,y,r){const gr=o.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);gr.addColorStop(0,'#ffffff');gr.addColorStop(.65,'#eef3f9');gr.addColorStop(1,'#a9bbd2');
   o.fillStyle=gr;o.beginPath();o.arc(x,y,r,0,7);o.fill();o.fillStyle='rgba(160,180,205,.45)';for(let i=0;i<7;i++){const a=i*1.1,d=r*(.3+.15*(i%3));o.beginPath();o.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,r*.08,0,7);o.fill()}}
 let nextIn=performance.now()+12000;
