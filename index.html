@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Merry Booth · Christmas photo booth</title>
-<meta name="claude:search" content="Merry Booth, a cozy Christmas photo booth web app in English. Tap a slowly turning glowing 3D Christmas tree of light particles to light it up and step inside, and the camera gives a pose prompt and counts you in four times. The four-photo strip slides out of a slot and develops, then you pick a film look (natural, silent night, b&amp;w, icicle, hot cocoa, super 8, blueprint, fireside), a frame (peppermint, midnight snow, evergreen, mulled wine, letter paper, plaid, cookie) and write a title, To, From and date. Save or share the strip. An original upbeat hip-hop Christmas beat plays in the background.">
+<title>Wish Booth · Christmas photo booth</title>
+<meta name="claude:search" content="Wish Booth, a Christmas wishing photo booth web app in English. A glowing 3D Christmas tree of light particles turns slowly; tap it, write a wish, and it flies up as a star to the top of the tree, which lights up. Then the camera gives four wishing poses (eyes closed, blow on the star, hands together, your wish came true) and counts you in. The four-photo strip slides out of a slot and develops with the wish written under the photos. Pick a film look, a frame (peppermint, midnight snow, evergreen, mulled wine, letter paper, plaid, cookie) and add a title, To, From and date, then save or share. An original upbeat hip-hop Christmas beat plays.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Serif+Display&family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
@@ -31,6 +31,13 @@ header .right{display:flex;align-items:center;gap:12px;color:var(--mute);font-si
 #snow{cursor:pointer}
 .ititle{font-family:'DM Serif Display','Gowun Batang',serif;font-size:clamp(28px,6vw,44px);font-weight:700;letter-spacing:-.5px}
 .isub{margin:4px 0 0;color:#e9c46a;font-size:14px}
+.wish{position:absolute;left:50%;bottom:max(6vh,24px);transform:translateX(-50%);width:min(420px,90vw);background:#0b1a12cc;border:1px solid #e9c46a55;border-radius:20px;padding:18px;text-align:center;backdrop-filter:blur(6px);animation:up .45s ease-out}
+.wish label{display:block;font-family:'DM Serif Display',serif;font-size:20px;margin-bottom:10px}
+.wish input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #e9c46a88;background:#fff;font:16px Caveat,'Nanum Pen Script',system-ui;font-size:22px;color:#1f2a22;text-align:center}
+.wrow{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px}
+.btn.gold{background:#e9c46a;color:#1f2a22}
+.link{border:0;background:none;color:#f6eeddaa;text-decoration:underline;font-size:13px}
+@keyframes up{from{opacity:0;transform:translate(-50%,20px)}}
 #intro.fade{opacity:0}
 
 /* home */
@@ -119,20 +126,25 @@ input[type=range]{width:100%;accent-color:var(--green)}
 </head>
 <body>
 <header>
-  <div class="logo">Merry Booth</div>
+  <div class="logo">Wish Booth</div>
   <div class="right"><span id="status"></span><button id="mus" aria-label="Music off" aria-pressed="true">♪</button></div>
 </header>
 
 <section id="intro">
   <canvas id="snow" aria-label="A glowing 3D Christmas tree. Tap it to start."></canvas>
-  <div class="ibox"><div class="ititle">Merry Booth</div><p class="isub">tap the tree to light it up</p></div>
+  <div class="ibox"><div class="ititle">Wish Booth</div><p class="isub" id="isub">tap the tree to make a wish</p></div>
+  <form class="wish" id="wishf" hidden autocomplete="off">
+    <label for="wishin">what do you wish for this Christmas?</label>
+    <input id="wishin" maxlength="40" placeholder="e.g. a cozy year with my people" enterkeyhint="done">
+    <div class="wrow"><button class="btn gold" type="submit">send it to the star ✦</button><button class="link" type="button" id="wskip">skip</button></div>
+  </form>
 </section>
 
 <main>
 <section id="home" hidden>
   <div class="card">
-    <h1>Four poses, one strip.</h1>
-    <p>The booth tells you a pose and counts you in, four times. Then your strip slides out of the slot and slowly develops. Pick a film and a frame, write who it&rsquo;s for, and keep it.</p>
+    <h1>One wish, four poses.</h1>
+    <p>Your wish is up on the star. Now step inside: the booth gives you a wishing pose and counts you in, four times. The strip slides out of the slot, develops, and your wish is written on it. Pick a film and a frame, write who it&rsquo;s for, and keep it.</p>
     <button class="btn" id="enter">Step inside</button>
     <small>Your photos stay on this device. Nothing is uploaded.</small>
   </div>
@@ -179,6 +191,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <div data-p="words" hidden>
       <div class="seg"><button data-f="pen" aria-pressed="true" style="font-family:Caveat,'Nanum Pen Script',cursive;font-size:22px">handwritten</button><button data-f="serif" aria-pressed="false" style="font-family:'DM Serif Display','Gowun Batang',serif">serif</button></div>
       <label class="fld">Title<input id="ttl" maxlength="24" value="merry &amp; bright"></label>
+      <label class="fld">My wish<input id="wsh" maxlength="40" placeholder="what you wished for"></label>
       <div class="seg2"><label class="fld">To<input id="to" maxlength="16" placeholder="my favorite people"></label><label class="fld">From<input id="fr" maxlength="16" placeholder="me"></label></div>
       <label class="fld">Date<input id="dt" maxlength="30"></label>
     </div>
@@ -200,10 +213,10 @@ const framed=window.self!==window.top;
 let dlr=null;window.claude?.use?.('downloads').then(d=>{dlr=d}).catch(()=>{});
 
 /* ---------- strip geometry (strip pixels at scale 1) ---------- */
-const SW=600,PW=520,PH=390,PX=40,TOP=100,GAP=20,FOOT=240,SH=TOP+4*PH+3*GAP+FOOT;
+const SW=600,PW=520,PH=390,PX=40,TOP=100,GAP=20,FOOT=300,SH=TOP+4*PH+3*GAP+FOOT;
 const cellY=i=>TOP+i*(PH+GAP);
 const today=(()=>{const d=new Date();return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]} ${d.getDate()} · ${d.getFullYear()}`})();
-const S={shots:[null,null,null,null],look:'noel',exp:0,grain:true,frame:'candy',title:'merry & bright',to:'',from:'',date:today,font:'pen'};
+const S={shots:[null,null,null,null],look:'noel',exp:0,grain:true,frame:'candy',title:'merry & bright',wish:'',to:'',from:'',date:today,font:'pen'};
 $('dt').value=today;
 
 const IM={};for(const n of['bow','holly','hat','antlers','bunny']){const i=new Image();i.src=n+'.webp';i.onload=()=>{for(const k in BGC)delete BGC[k];redrawAll()};IM[n]=i}
@@ -279,10 +292,10 @@ function render(c,k,ui){c.setTransform(1,0,0,1,0,0);c.drawImage(bgLayer(S.frame,
   const F=FR[S.frame];c.fillStyle=F.ink;c.textAlign='center';c.textBaseline='alphabetic';
   const pen=S.font==='pen',note=[S.to&&'to. '+S.to,S.from&&'from. '+S.from].filter(Boolean).join('   ');
   const fnt=z=>pen?`700 ${z}px Caveat,'Nanum Pen Script'`:`${z}px 'DM Serif Display','Gowun Batang'`;
-  const fit=(t,z,max)=>{c.font=fnt(z);while(c.measureText(t).width>max&&z>14){z-=2;c.font=fnt(z)}};
-  const y0=note?SH-160:SH-138;fit(S.title,pen?80:52,PW-20);c.fillText(S.title,SW/2,y0);
-  c.globalAlpha=.92;if(note){fit(note,pen?40:26,PW-20);c.fillText(note,SW/2,y0+50)}
-  c.globalAlpha=.7;c.font=pen?"500 28px Caveat":"18px 'DM Serif Display'";c.fillText(S.date,SW/2,note?y0+92:y0+56)
+  const fit=(t,z,max)=>{c.font=fnt(z);while(c.measureText(t).width>max&&z>14){z-=2;c.font=fnt(z)}};c.fillStyle=F.ink;
+  const L=[[S.title,pen?80:52,1,62]];if(S.wish)L.push(['✦ '+S.wish+' ✦',pen?40:24,.95,50]);if(note)L.push([note,pen?34:22,.85,44]);
+  let y=SH-58;c.globalAlpha=.7;c.font=pen?"500 28px Caveat":"18px 'DM Serif Display'";c.fillText(S.date,SW/2,y);
+  for(let n=L.length-1;n>=0;n--){const[t,z,a,gap]=L[n];y-=n===L.length-1?(n===0?66:44):L[n+1][3];c.globalAlpha=a;fit(t,z,PW-20);c.fillText(t,SW/2,y)}
   c.globalAlpha=1;
 }
 const CK=1.5,cv=$('cv'),cx=cv.getContext('2d');cv.width=SW*CK;cv.height=SH*CK;
@@ -295,7 +308,7 @@ const SCR=['home','booth','dev','edit'];
 function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='home')render(hcv.getContext('2d'),1,false);if(id==='booth')startCam();else stopCam();if(id==='edit'){buildSwatches();draw()}}
 
 /* intro: a slowly turning 3D tree of light particles (needles, two spiral garlands, ornaments, a star); tap it and it spins up and lights */
-(()=>{const c=$('snow'),g=c.getContext('2d'),R=rng(21),P=[];let run=true,lit=-1,fl=[];
+(()=>{const c=$('snow'),g=c.getContext('2d'),R=rng(21),P=[];let run=true,lit=-1,fl=[],fly=null;
   const H=1,RAD=.42;
   const SPR={};const spr=(col,soft)=>{const key=col+(soft?'s':'');if(SPR[key])return SPR[key];const o=document.createElement('canvas');o.width=o.height=64;const x=o.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,soft?col:'#fff');gr.addColorStop(soft?.3:.15,col);gr.addColorStop(.45,col+'40');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return SPR[key]=o};
@@ -324,10 +337,19 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     const sk=F/(F+(-.5*st)),sx=cx,sy=cy+(( -.5)*ct+.5)*sk*S0-S0*.04,pu=1+.15*Math.sin(t/280)+L*.6;
     g.globalAlpha=1;const S=S0*.16*pu;g.drawImage(spr('#ffd166'),sx-S/2,sy-S/2,S,S);
     g.globalCompositeOperation='source-over';g.fillStyle='#fff3c4';g.font=`${S0*.07*pu}px serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('★',sx,sy);
+    if(fly){const u=Math.min(1,(t-fly.t0)/1200),e=1-Math.pow(1-u,3),X=fly.x+(sx-fly.x)*e+Math.sin(u*Math.PI)*60,Y=fly.y+(sy-fly.y)*e;
+      fly.tr.push([X,Y]);if(fly.tr.length>26)fly.tr.shift();g.globalCompositeOperation='lighter';
+      fly.tr.forEach(([a,b],n)=>{g.globalAlpha=n/fly.tr.length*.6;const z=S0*.06*n/fly.tr.length;g.drawImage(spr('#ffd166'),a-z/2,b-z/2,z,z)});
+      g.globalAlpha=1;const z=S0*.12;g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.globalCompositeOperation='source-over';if(u>=1)fly=null}
     if(L>.6){g.globalAlpha=(L-.6)*1.2;g.fillStyle='#fff8e6';g.fillRect(0,0,w,h)}g.globalAlpha=1;
     requestAnimationFrame(f)})(0);
-  c.onclick=()=>{if(lit>=0)return;lit=performance.now();chime();
-    setTimeout(()=>{show('home');$('intro').classList.add('fade')},1300);setTimeout(()=>{$('intro').hidden=true;run=false},1950)}})();
+  let asked=false;
+  c.onclick=()=>{if(asked)return;asked=true;$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
+  const go=()=>{$('wishf').hidden=true;$('isub').textContent=S.wish?'your wish is on its way ✦':'the tree is lighting up ✦';
+    if(S.wish){fly={t0:performance.now(),x:innerWidth/2,y:innerHeight*.82,tr:[]};tone(988,.3,.07);setTimeout(light,1250)}else light()};
+  function light(){lit=performance.now();chime();setTimeout(()=>{show('home');$('intro').classList.add('fade')},1500);setTimeout(()=>{$('intro').hidden=true;run=false},2150)}
+  $('wishf').onsubmit=e=>{e.preventDefault();S.wish=$('wishin').value.trim();$('wsh').value=S.wish;go()};
+  $('wskip').onclick=()=>{S.wish='';go()};})();
 $('enter').onclick=()=>{redoIdx=null;show('booth')};
 
 /* ---------- sounds ---------- */
@@ -352,11 +374,11 @@ function crop(src,w0,h0,mir){const o=document.createElement('canvas');o.width=PW
   if(mir){c.translate(o.width,0);c.scale(-1,1)}c.drawImage(src,sx,sy,sw,sh,0,0,o.width,o.height);return o}
 function refreshThumbs(){[...$('thumbs').children].forEach((d,i)=>{d.style.backgroundImage=S.shots[i]?`url(${S.shots[i].toDataURL('image/jpeg',.6)})`:'';d.textContent=S.shots[i]?'':i+1;d.classList.toggle('on',redoIdx===i)});
   const n=S.shots.filter(Boolean).length;$('cnt').textContent=`${n}/4`;$('status').textContent=n?`${n} of 4 taken`:''}
-const POSES=['cheek heart ♡','ho ho ho, like Santa','you just got a present 🎁','catch the snow ❄️','heads together','frozen solid 🥶','one wink 😉','arms out like a tree 🎄','boop the reindeer nose 🦌','make a heart with your hands','act cool, no smiling','biggest laugh you have'];
+const POSES=['eyes closed, make your wish ✦','blow on the star ⭐','hands together, wish hard 🙏','your wish just came true!','look up at the star','hold up your wish like a gift 🎁','pinky promise 🤙','cheek heart for luck ♡','heads together, same wish','jump for joy ❄️'];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 $('go').onclick=async()=>{if(busy){stop=true;return}if(!stream)return;busy=true;stop=false;$('go').textContent='Stop';
   const idx=redoIdx==null?[0,1,2,3]:[redoIdx];if(redoIdx==null)S.shots=[null,null,null,null];refreshThumbs();
-  const pz=[...POSES].sort(()=>Math.random()-.5);
+  const pz=[POSES[0],...POSES.slice(1).sort(()=>Math.random()-.5)];
   for(const [j,i] of idx.entries()){[...$('thumbs').children].forEach((d,k)=>d.classList.toggle('on',k===i));$('pose').textContent=pz[j];
     for(let n=3;n>0;n--){if(stop)break;const e=$('cd');e.textContent=n;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');tone(n===1?1046:784,.18,.08,'triangle');await wait(1000)}
     if(stop)break;$('cd').textContent='';click();const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
@@ -385,7 +407,7 @@ function buildSwatches(){const L=$('looks');L.innerHTML='';const s0=S.shots.find
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
 let et=0;$('exp').oninput=e=>{S.exp=+e.target.value;$('expv').textContent=S.exp>0?'brighter':S.exp<0?'darker':'even';clearTimeout(et);et=setTimeout(()=>{refilter();buildSwatches();draw()},120)};
 $('grain').onchange=e=>{S.grain=e.target.checked;refilter();draw()};
-$('ttl').oninput=e=>{S.title=e.target.value;draw()};$('to').oninput=e=>{S.to=e.target.value;draw()};$('fr').oninput=e=>{S.from=e.target.value;draw()};$('dt').oninput=e=>{S.date=e.target.value;draw()};
+$('ttl').oninput=e=>{S.title=e.target.value;draw()};$('wsh').oninput=e=>{S.wish=e.target.value;draw()};$('to').oninput=e=>{S.to=e.target.value;draw()};$('fr').oninput=e=>{S.from=e.target.value;draw()};$('dt').oninput=e=>{S.date=e.target.value;draw()};
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.font=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{redoIdx=+b.dataset.r;show('booth')});
 $('over').onclick=()=>{S.shots=[null,null,null,null];FL=[null,null,null,null];redoIdx=null;show('home')};
