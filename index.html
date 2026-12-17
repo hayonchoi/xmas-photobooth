@@ -408,7 +408,7 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     if(sc>0){g.globalAlpha=.4;const z=ws.R*3*sc*(1+.05*Math.sin(t/160));g.drawImage(spr('#a8d4ff'),X-z/2,Y-z/2,z,z)}
     g.globalCompositeOperation='source-over';
     /* an icy glass-and-chrome star: blue body with light and dark facets, a thick bright glass rim, white glints */
-    if(S3)S3.draw(X,Y,sc>0?ws.R*sc*.72:0,Math.sin((T-POP)/900)*.35+sh*12+(ws.puff||0)*Math.sin(t/40)*.25,-.08+Math.sin((T-POP)/1100)*.05+(ws.puff||0)*Math.sin(t/55)*.12);
+    if(S3)S3.draw(X,Y,sc>0?ws.R*sc*.72:0,Math.sin((T-POP)/900)*.35+sh*12,-.08+Math.sin((T-POP)/1100)*.05);
     if(sc>0&&!S3){const R=ws.R*sc*.88,turn=Math.cos(Math.sin((T-POP)/700)*.5+sh*6),ang=-.1+Math.sin((T-POP)/900)*.08+sh*9,lt=Math.sin((T-POP)/600);
       g.save();g.translate(X,Y);g.rotate(ang);g.scale(.85+.15*turn,1);
       const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.43:R;V.push([Math.cos(a)*r,Math.sin(a)*r])}
@@ -478,24 +478,10 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     S3={draw(X,Y,R,ry,rz){const w=innerWidth,h=innerHeight,c=r.domElement;if(c.width!==Math.round(w*r.getPixelRatio()))r.setSize(w,h,false);
         cam.right=w;cam.bottom=-h;cam.updateProjectionMatrix();mesh.visible=R>0;mesh.position.set(X,-Y,0);mesh.scale.setScalar(Math.max(R,.001));mesh.rotation.set(-.12,ry,rz);r.render(sc,cam)}}}catch(e){S3=false}}
   let hstream=null,hl=null;const hv=$('hvid');
-  function hint(){if(!WS||WS.launch)return;$('isub').textContent=WS.blow&&WS.cam&&hl?'blow on it, or swipe your hand up ✦':WS.blow?'blow on it to send your star ✦':WS.cam&&hl?'swipe your hand up to send your star ✦':'tap to send your star ✦'}
-  function launch(dx,dy){if(!WS||WS.launch)return;const l=Math.hypot(dx,dy)||1;WS.dx=dx/l;WS.dy=dy/l;WS.launch=performance.now();window.MUS?.duck(.55);$('isub').textContent='make it come true ✦';tone(1568,.5,.08);tone(2093,.7,.05)}
-  function stopHand(){hstream?.getTracks().forEach(t=>t.stop());hstream=null;mstream?.getTracks().forEach(t=>t.stop());mstream=null;actx?.close().catch(()=>{});actx=null;window.MUS?.duck(.55);hv.srcObject=null;hv.classList.remove('on')}
+  function hint(){if(!WS||WS.launch)return;$('isub').textContent=WS.cam&&hl?'swipe your hand up to send your star ✦':'tap to send your star ✦'}
+  function launch(dx,dy){if(!WS||WS.launch)return;const l=Math.hypot(dx,dy)||1;WS.dx=dx/l;WS.dy=dy/l;WS.launch=performance.now();$('isub').textContent='make it come true ✦';tone(1568,.5,.08);tone(2093,.7,.05)}
+  function stopHand(){hstream?.getTracks().forEach(t=>t.stop());hstream=null;hv.srcObject=null;hv.classList.remove('on')}
   /* the hand model is heavy to set up, so it is prepared while the wish is being typed, not after it is sent */
-  /* blowing on the star: a breath on the microphone is loud, low rumbling noise; music is turned down while we listen */
-  let mstream=null,actx=null;
-  async function startBlow(){try{mstream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}catch(e){return}
-    if(!WS||WS.launch){stopHand();return}
-    actx=new (window.AudioContext||window.webkitAudioContext)();await actx.resume().catch(()=>{});
-    const an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(mstream).connect(an);
-    const td=new Float32Array(an.fftSize),fd=new Uint8Array(an.frequencyBinCount),hz=actx.sampleRate/an.fftSize;
-    WS.blow=1;window.MUS?.duck(.12);if(WS.armed)hint();let run=0;
-    (function loop(){if(!mstream||!WS||WS.launch)return;requestAnimationFrame(loop);
-      an.getFloatTimeDomainData(td);let e=0;for(const v of td)e+=v*v;const rms=Math.sqrt(e/td.length);
-      an.getByteFrequencyData(fd);let lo=0,all=1;for(let i=1;i<fd.length;i++){all+=fd[i];if(i*hz<600)lo+=fd[i]}
-      WS.puff=Math.min(1,rms*5);
-      if(rms>.12&&lo/all>.35)run++;else run=Math.max(0,run-1);
-      if(WS.armed&&run>=5)launch(.15,-1)})()}
   let HL=null;function loadHand(){if(HL)return HL;HL=(async()=>{try{if(!navigator.mediaDevices?.getUserMedia)return null;
       const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
       const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
@@ -516,7 +502,7 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
   const go=()=>{$('wishf').hidden=true;
     if(S.wish){MINE.push(S.wish);try{localStorage.setItem('my-wishes',JSON.stringify(MINE.slice(-20)))}catch(e){}
       weave();$('isub').textContent='your wish is becoming a star…';wishStar(S.wish);tone(988,.4,.07);
-      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime();startHand();startBlow()},2900)}
+      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime();startHand()},2900)}
     else{$('isub').textContent='the tree is lighting up ✦';light()}};
   function light(){lit=performance.now();chime();setTimeout(()=>{show('home');$('intro').classList.add('fade')},1500);setTimeout(()=>{$('intro').hidden=true;run=false},2150)}
   $('wishf').onsubmit=e=>{e.preventDefault();S.wish=$('wishin').value.trim();$('wsh').value=S.wish;go()};
@@ -605,7 +591,7 @@ const MUS=(()=>{const au=new Audio('twinkle-piano.mp3');au.loop=true;au.volume=.
   $('mus').onclick=e=>{e.stopPropagation();set(!on)};
   /* browsers only allow sound after a tap, so the music starts on the first touch anywhere */
   addEventListener('pointerdown',()=>{if(on&&au.paused)start()},{capture:true});
-  return{set,duck:v=>{au.volume=v},state:()=>(au.paused?'paused':'playing')+' '+au.currentTime.toFixed(1)}})();window.MUS=MUS;
+  return{set,state:()=>(au.paused?'paused':'playing')+' '+au.currentTime.toFixed(1)}})();window.MUS=MUS;
 window.S=S;
 </script>
 </body>
