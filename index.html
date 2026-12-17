@@ -20,6 +20,8 @@ body{margin:0;background:var(--red);color:var(--ink);font:15px/1.5 system-ui,-ap
 .win{background:#1c1a1a;border-radius:6px;padding:5px;box-shadow:inset 0 0 0 3px #4a4545}
 #grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:min(calc(100vw - 50px),calc((100dvh - 210px)*3/4),620px);aspect-ratio:3/4}
 .tile{position:relative;overflow:hidden;border-radius:2px;background:#2a2727;transition:opacity .25s}
+.mcard{border-radius:2px;background:#f4eee3;display:grid;place-items:center;font-family:'Nanum Pen Script',cursive;font-size:clamp(22px,7vw,44px);line-height:1.05;text-align:center;color:#2b2727;background-image:repeating-linear-gradient(transparent 0 30px,#e1d6c3 30px 31px)}
+.shooting .mcard{opacity:.3}
 .tile canvas{position:absolute;inset:0;width:100%;height:100%}
 .tile .v{filter:grayscale(1) contrast(1.18) brightness(1.06)}
 .tile .g{position:absolute;inset:0;pointer-events:none;opacity:.25;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -132,24 +134,27 @@ const SK=[
  /* 산타 모자: inner opening cut away; brim bottom sits on the forehead so the head fills the hat */ (c,F)=>R(c,F,u=>{const im=IM.hat;if(!ok(im))return;const ar=im.naturalHeight/im.naturalWidth,bot=HAT.y+HAT.w*ar/2,room=F.c.y/u;
    /* close-up selfie: shrink the hat (brim fixed) so it is not cut off at the top */
    const k=Math.max(.72,Math.min(1,(room+.12+bot)/(HAT.w*ar))),w=HAT.w*k;put(c,u,'hat',HAT.x*k,bot-w*ar/2,w,HAT.r)}),
- /* 토끼귀 머리띠: a thin band hugging the top of the head, ears standing on it */ (c,F)=>R(c,F,u=>{const cy=-.06,rx=.58,ry=.6,top=cy-ry;
+ /* 토끼귀 머리띠 + 산타 드레스 세트 */ (c,F)=>{bunnyFn(c,F);dressFn(c,F)},
+ /* 눈송이 속 얼굴들 */ null
+];
+/* bunny-ear headband: a thin band hugging the top of the head, ears standing on it */
+const bunnyFn=(c,F)=>R(c,F,u=>{const cy=-.06,rx=.58,ry=.6,top=cy-ry;
    c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=u*.03;c.lineCap='round';
    for(let j=0;j<24;j++){const a0=Math.PI*(1.08+j/24*.84),a1=Math.PI*(1.08+(j+1)/24*.84),e=Math.min(j,23-j)/4;
      c.globalAlpha=Math.min(1,e);c.strokeStyle='#b8121d';c.lineWidth=.055*u;c.beginPath();c.ellipse(0,cy*u,rx*u,ry*u,0,a0,a1);c.stroke()}
-   c.restore();const im=IM.bunny;if(!ok(im))return;const w=1.15,h=w*im.naturalHeight/im.naturalWidth;put(c,u,'bunny',.04,top+.06-h/2,w,.03)}),
- /* 산타 드레스: fitted to the real shoulders; in a close selfie the neckline is lifted so the dress still shows */ (c,F)=>{const im=IM.dress;if(!ok(im))return;const H=c.canvas.height,lim=H*.8;
+   c.restore();const im=IM.bunny;if(!ok(im))return;const w=1.15,h=w*im.naturalHeight/im.naturalWidth;put(c,u,'bunny',.04,top+.06-h/2,w,.03)});
+/* Santa dress: fitted to the real shoulders; in a close selfie the neckline is lifted so the dress still shows */
+const dressFn=(c,F)=>{const im=IM.dress;if(!ok(im))return;const H=c.canvas.height,lim=H*.8;
    if(F.sh){let[a,b]=F.sh;if(a.x>b.x)[a,b]=[b,a];const d=Math.hypot(b.x-a.x,b.y-a.y),w=d*1.72,h=w*im.naturalHeight/im.naturalWidth;let my=(a.y+b.y)/2;my-=Math.max(0,my-d*.13-lim);
      c.save();c.translate((a.x+b.x)/2,my);c.rotate(Math.atan2(b.y-a.y,b.x-a.x)*.7);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=d*.04;c.drawImage(im,-w/2,-d*.13,w,h);c.restore();return}
-   R(c,F,u=>{const ml=loc(F,F.mouth).y,w=2.6,h=w*im.naturalHeight/im.naturalWidth;let top=Math.max(.8,ml+.45);top-=Math.max(0,(F.c.y+top*u-lim)/u);top=Math.max(top,ml+.2);put(c,u,'dress',0,top+h/2,w)})},
- /* 눈 내리기 */ null
-];
+   R(c,F,u=>{const ml=loc(F,F.mouth).y,w=2.6,h=w*im.naturalHeight/im.naturalWidth;let top=Math.max(.8,ml+.45);top-=Math.max(0,(F.c.y+top*u-lim)/u);top=Math.max(top,ml+.2);put(c,u,'dress',0,top+h/2,w)})};
 
 /* ---------- overlay tiles: falling snow / twinkling fairy-light bokeh ---------- */
-const BG={3:'snow'};
+const BG={2:'faces'};
 const _r=rng(42),bflakes=Array.from({length:120},(_,j)=>({x:_r(),y:_r(),r:.6+_r()*1.9,v:.03+_r()*.06,p:_r()*7,b:_r()<.1}));
 const _q=rng(7),bokeh=Array.from({length:30},(_,j)=>{const e=j%4,q=_q();return{x:e===0?q:e===1?q:e===2?.03+q*.14:.83+q*.14,y:e===0?.02+q*.12:e===1?.88+q*.1:q,r:.025+_q()*.05,col:['255,196,110','255,120,110','255,230,170','160,220,140','255,170,200'][j%5],p:j*2.3}});
 function drawBg(c,W,H,i,t){c.save();
-  if(BG[i]==='snow'){for(const f of bflakes){const y=((f.y+t*f.v)%1.06)*H-8,x=(f.x+Math.sin(t*.8+f.p)*.02)*W,r=f.r*W/230*(f.b?2.6:1);
+  if(BG[i]==='snow'||BG[i]==='faces'){for(const f of bflakes){const y=((f.y+t*f.v)%1.06)*H-8,x=(f.x+Math.sin(t*.8+f.p)*.02)*W,r=f.r*W/230*(f.b?2.6:1);
       c.globalAlpha=f.b?.35:.85;c.fillStyle='#fff';if(f.b){c.shadowBlur=0}else{c.shadowColor='rgba(255,255,255,.8)';c.shadowBlur=r*1.5}c.beginPath();c.arc(x,y,r,0,7);c.fill()}
     c.globalAlpha=1;c.shadowBlur=0;const g=c.createLinearGradient(0,H*.82,0,H);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.35)');c.fillStyle=g;c.fillRect(0,H*.82,W,H*.18)}
   else{for(const b of bokeh){const tw=.6+.4*Math.sin(t*2.2+b.p),R0=b.r*W,x=b.x*W,y=b.y*H;
@@ -157,7 +162,32 @@ function drawBg(c,W,H,i,t){c.save();
     const v=c.createRadialGradient(W/2,H*.45,W*.4,W/2,H*.45,W*.95);v.addColorStop(0,'rgba(255,170,80,0)');v.addColorStop(1,'rgba(255,140,50,.28)');c.fillStyle=v;c.fillRect(0,0,W,H)}
   c.restore()}
 
+/* ---------- your face, many times, floating down in glass bubbles and snowflake frames (kept to the sides so the real face stays clear) ---------- */
+const _f=rng(11),fbub=Array.from({length:8},(_,j)=>({x:j%2?.76+_f()*.17:.07+_f()*.17,y:j/8+_f()*.08,s:.1+_f()*.05,v:.035+_f()*.03,p:_f()*7,kind:j%3===1?1:0}));
+const fcv=document.createElement('canvas');fcv.width=fcv.height=128;const fcx=fcv.getContext('2d',{willReadFrequently:true});
+function flake(c,r){c.save();c.strokeStyle='#fff';c.fillStyle='#fff';c.lineCap='round';c.shadowColor='rgba(170,210,255,.9)';c.shadowBlur=r*.25;c.lineWidth=r*.07;
+  c.beginPath();c.arc(0,0,r*1.02,0,7);c.stroke();
+  for(let k=0;k<6;k++){c.save();c.rotate(k*Math.PI/3);c.beginPath();c.moveTo(0,-r);c.lineTo(0,-r*1.6);
+    for(const d of[1.22,1.42]){const l=r*(d<1.3?.26:.17);c.moveTo(0,-r*d);c.lineTo(-l*.8,-r*d-l*.7);c.moveTo(0,-r*d);c.lineTo(l*.8,-r*d-l*.7)}c.stroke();
+    c.beginPath();c.arc(0,-r*1.62,r*.07,0,7);c.fill();c.restore()}
+  c.restore()}
+function drawFaces(c,W,H,i,t){const{k}=geomOf(W,H,i),f=faces[0]||(pose&&pose.face)||fallbackFace(W,H,k);
+  const cx=f.nose.x,cy=(f.re.y+f.le.y)/4+f.nose.y/2,R0=f.w*.78;
+  fcx.save();fcx.clearRect(0,0,128,128);if(mirror){fcx.translate(128,0);fcx.scale(-1,1)}fcx.drawImage(src,cx-R0,cy-R0,2*R0,2*R0,0,0,128,128);fcx.restore();
+  const d=fcx.getImageData(0,0,128,128),q=d.data;for(let j=0;j<q.length;j+=4){let v=q[j]*.3+q[j+1]*.59+q[j+2]*.11;v=(v-128)*1.2+140;q[j]=v+4;q[j+1]=v+1;q[j+2]=v-3}fcx.putImageData(d,0,0);
+  for(const b of fbub){const r=b.s*W,y=((b.y+t*b.v)%1.15)*(H+4*r)-2*r,x=(b.x+Math.sin(t*.6+b.p)*.025)*W;
+    c.save();c.translate(x,y);c.rotate(Math.sin(t*.7+b.p)*.18);
+    c.save();c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=r*.3;c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='#ddd';c.fill();c.restore();
+    c.save();c.beginPath();c.arc(0,0,r,0,7);c.clip();c.drawImage(fcv,-r,-r,2*r,2*r);
+    const e=c.createRadialGradient(0,0,r*.55,0,0,r);e.addColorStop(0,'rgba(200,225,255,0)');e.addColorStop(1,'rgba(200,225,255,.55)');c.fillStyle=e;c.fillRect(-r,-r,2*r,2*r);c.restore();
+    if(b.kind)flake(c,r);
+    else{c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=r*.06;c.beginPath();c.arc(0,0,r,0,7);c.stroke();
+      const g=c.createRadialGradient(-r*.38,-r*.42,0,-r*.38,-r*.42,r*.5);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();
+      c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=r*.07;c.beginPath();c.arc(0,0,r*.8,Math.PI*.15,Math.PI*.4);c.stroke()}
+    c.restore()}}
+
 /* ---------- tiles ---------- */
+{const n=document.createElement('div');n.className='mcard';n.innerHTML='<span>Merry<br>Christmas</span>';queueMicrotask(()=>grid.append(n))}
 const tiles=SK.map(()=>{const d=document.createElement('div');d.className='tile';const v=document.createElement('canvas'),s=document.createElement('canvas'),gr=document.createElement('i'),cd=document.createElement('b');v.className='v';gr.className='g';cd.className='cd';d.append(v,gr,s,cd);grid.append(d);return{d,v,s,cd,cv:v.getContext('2d'),cs:s.getContext('2d')}});
 function fit(){tiles.forEach(T=>{const r=T.d.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1),w=Math.max(60,Math.round(r.width*k)),h=Math.max(80,Math.round(r.height*k));for(const c of[T.v,T.s]){c.width=w;c.height=h}})}
 const ro=new ResizeObserver(fit);ro.observe(grid);
@@ -173,7 +203,7 @@ function drawPhoto(c,W,H,i){c.fillStyle='#2a2727';c.fillRect(0,0,W,H);if(!src||!
     const sx=ox+(mirror?0:0),ex=W*.08;for(const[x0,x1]of[[Math.max(0,W-ox-sw*k),Math.max(0,W-ox-sw*k)+ex],[Math.min(W,ox+sw*k)-ex,Math.min(W,ox+sw*k)]]){if(ox<=0)break;const h=p.createLinearGradient(x0,0,x1,0);const left=x0<W/2;h.addColorStop(0,left?'#000':'rgba(0,0,0,0)');h.addColorStop(1,left?'rgba(0,0,0,0)':'#000');p.fillStyle=h;p.fillRect(x0,0,x1-x0,H)}
     p.globalCompositeOperation='source-over';c.drawImage(pho,0,0);return}
   c.save();if(mirror){c.translate(W,0);c.scale(-1,1)}c.drawImage(src,ox,oy,sw*k,sh*k);c.restore()}
-function drawSkin(c,W,H,i,t){if(!src||!sw)return;if(BG[i]){drawBg(c,W,H,i,t);return}const{k,ox,oy}=geomOf(W,H,i);
+function drawSkin(c,W,H,i,t){if(!src||!sw)return;if(BG[i]){drawBg(c,W,H,i,t);if(BG[i]==='faces')drawFaces(c,W,H,i,t);return}const{k,ox,oy}=geomOf(W,H,i);
   const m=p=>({x:mirror?W-(ox+p.x*k):ox+p.x*k,y:oy+p.y*k});
   for(const f of(faces.length?faces:pose&&pose.face?[pose.face]:[fallbackFace(W,H,k)])){let a=m(f.re),b=m(f.le);if(a.x>b.x)[a,b]=[b,a];
     const F={c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},a:Math.atan2(b.y-a.y,b.x-a.x),u:f.w*k,eyes:[a,b],nose:m(f.nose),mouth:m(f.mouth),ears:[m(f.er),m(f.el)],sh:pose?[m(pose.a),m(pose.b)]:null};
@@ -281,15 +311,15 @@ function collage(){
   doodles(c,W,H,7,70);
   c.save();c.fillStyle=WH;c.textAlign='center';c.font=`150px ${PEN}`;c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=12;c.fillText('Merry Christmas',W/2,205);const tw=c.measureText('Merry Christmas').width;c.restore();
   ink(c,120,.05);c.beginPath();c.moveTo(W/2-tw/2+20,240);c.quadraticCurveTo(W/2,272,W/2+tw/2-20,236);c.stroke();bow(c,W/2+tw/2+38,236,30,RED,40);c.shadowColor='transparent';
-  const cw=420,ch=560,X=[300,780],Y=[620,1225],rot=[-2.5,2,1.8,-2.2];
+  const cw=440,ch=587,X=[300,780],Y=[690,1335],rot=[-2.5,2,1.8,-2.2];
   shots.forEach((s,i)=>deckle(c,X[i%2],Y[Math.floor(i/2)],cw,ch,rot[i]*Math.PI/180,s,100+i));
-  noteCard(c,W/2,1660,880,300,-1*Math.PI/180);
+  noteCard(c,X[1],Y[1],440,587,-2*Math.PI/180);
   c.save();c.fillStyle='rgba(255,255,255,.85)';c.textAlign='center';c.font=`46px ${PEN}`;c.fillText(dstr()+'  ·  photo booth',W/2,H-48);c.restore();
   return o}
 function strip(){
-  const m=44,g=16,tw=480,th=640,mh=430,W=m*2+tw*2+g,H=m+th*2+g+mh+120,o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d');
+  const m=44,g=16,tw=480,th=640,mh=430,W=m*2+tw*2+g,H=m+th*2+g+120,o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d');
   c.fillStyle='#f4eee3';c.fillRect(0,0,W,H);shots.forEach((s,i)=>c.drawImage(s,m+(i%2)*(tw+g),m+Math.floor(i/2)*(th+g)));
-  const y0=m+th*2+g+30;noteCard(c,W/2,y0+mh/2-10,W-2*m,mh-20,0,1.3);
+  noteCard(c,m+tw+g+tw/2,m+th+g+th/2,tw,th,0,1);
   c.fillStyle='#2b2727';c.textBaseline='middle';c.font="46px 'Rubik Doodle Shadow',cursive";c.textAlign='left';c.fillText('PHOTO BOOTH',m,H-62);c.font=`44px ${PEN}`;c.textAlign='right';c.fillText(dstr(),W-m,H-60);
   return o}
 let rt=0;
