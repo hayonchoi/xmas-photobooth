@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wish Booth · Christmas photo booth</title>
-<meta name="claude:search" content="Wish Booth, a Christmas wishing photo booth web app in English. A glowing 3D Christmas tree of light particles turns slowly; tap it, write a wish, and it flies up as a star to the top of the tree, which lights up. Then the camera gives four wishing poses (eyes closed, blow on the star, hands together, your wish came true) and counts you in. The four-photo strip slides out of a slot and develops with the wish written under the photos. Pick a film look, a frame (peppermint, midnight snow, evergreen, mulled wine, letter paper, plaid, cookie) and add a title, To, From and date, then save or share. An original, sparkling wishes-come-true song plays: harp arpeggios, a celesta melody and soft strings.">
+<meta name="claude:search" content="Wish Booth, a Christmas wishing photo booth web app in English. A slowly turning 3D Christmas tree is woven from wishes, written letter by letter in a glowing spiral with fairy lights; tap it, write a wish, and it flies up as a star and joins the spiral, then the tree lights up. Then the camera gives four wishing poses (eyes closed, blow on the star, hands together, your wish came true) and counts you in. The four-photo strip slides out of a slot and develops with the wish written under the photos. Pick a film look, a frame (peppermint, midnight snow, evergreen, mulled wine, letter paper, plaid, cookie) and add a title, To, From and date, then save or share. An original, sparkling wishes-come-true song plays: harp arpeggios, a celesta melody and soft strings.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Serif+Display&family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
@@ -132,7 +132,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
 </header>
 
 <section id="intro">
-  <canvas id="snow" aria-label="A glowing 3D Christmas tree. Tap it to start."></canvas>
+  <canvas id="snow" aria-label="A turning Christmas tree woven from everyone’s wishes. Tap it to add yours."></canvas>
   <div class="ibox"><div class="ititle">Wish Booth</div><p class="isub" id="isub">tap the tree to make a wish</p></div>
   <form class="wish" id="wishf" hidden autocomplete="off">
     <label for="wishin">what do you wish for this Christmas?</label>
@@ -308,46 +308,54 @@ function redrawAll(){draw();if(!$('home').hidden)render(hcv.getContext('2d'),1,f
 const SCR=['home','booth','dev','edit'];
 function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='home')render(hcv.getContext('2d'),1,false);if(id==='booth')startCam();else stopCam();if(id==='edit'){buildSwatches();draw()}}
 
-/* intro: a slowly turning 3D tree of light particles (needles, two spiral garlands, ornaments, a star); tap it and it spins up and lights */
-(()=>{const c=$('snow'),g=c.getContext('2d'),R=rng(21),P=[];let run=true,lit=-1,fl=[],fly=null;
-  const H=1,RAD=.42;
-  const SPR={};const spr=(col,soft)=>{const key=col+(soft?'s':'');if(SPR[key])return SPR[key];const o=document.createElement('canvas');o.width=o.height=64;const x=o.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
-    gr.addColorStop(0,soft?col:'#fff');gr.addColorStop(soft?.3:.15,col);gr.addColorStop(.45,col+'40');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return SPR[key]=o};
-  for(let n=0;n<1500;n++){const h=Math.pow(R(),.75),a=R()*Math.PI*2,r=h*RAD*(.55+.45*Math.sqrt(R()));
-    P.push({x:Math.cos(a)*r,y:h*H,z:Math.sin(a)*r,col:['#2f9e5b','#3fbf6f','#1f7a45','#6fd08c'][n%4],s:.9+R()*1.2,k:'leaf',p:R()*6})}
-  for(const[off,col]of[[0,'#ffd166'],[Math.PI,'#fff1c9']])for(let n=0;n<260;n++){const t=n/260,a=t*Math.PI*2*6.5+off,r=t*RAD*1.03+.006;
-    P.push({x:Math.cos(a)*r,y:t*H,z:Math.sin(a)*r,col,s:1.5,k:'light',p:n*.35})}
-  for(let n=0;n<70;n++){const h=.08+.9*R(),a=R()*Math.PI*2,r=h*RAD*1.04;P.push({x:Math.cos(a)*r,y:h*H,z:Math.sin(a)*r,col:['#ff3b4f','#4cc9f0','#ff70a6','#ffd166','#b388ff'][n%5],s:2.6+R()*1.4,k:'orn',p:R()*6})}
-  for(let n=0;n<160;n++){const a=R()*Math.PI*2,r=.03+R()*.03;P.push({x:Math.cos(a)*r,y:H+R()*.12,z:Math.sin(a)*r,col:'#a0673f',s:1.2,k:'trunk',p:0})}
-  for(let n=0;n<260;n++){const a=R()*Math.PI*2,r=.1+Math.sqrt(R())*.75;P.push({x:Math.cos(a)*r,y:H+.13,z:Math.sin(a)*r,col:'#dfe9ff',s:.8+R(),k:'snow',p:R()*6})}
-  let S0=300,cx=0,cy=0;
-  function rs(){const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;g.setTransform(d,0,0,d,0,0);S0=Math.min(innerHeight*.56,innerWidth*1.05);cx=innerWidth/2;cy=innerHeight*.25;
-    fl=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.6,v:.0005+Math.random()*.0012,p:Math.random()*6}))}
+/* intro: a slowly turning 3D tree woven from wishes, written letter by letter along a spiral, with fairy lights and a star.
+   Tap it, write a wish: it flies up as a star, joins the spiral near the top (highlighted), and the tree lights up. */
+(()=>{const c=$('snow'),g=c.getContext('2d');let run=true,lit=-1,fl=[],fly=null,mine=-1;
+  /* real wishes: themes from 2026 surveys (Korea: health first, then stability, growth, ease and plenty; US/UK: exercise, saving money, mental health)
+     and Christmas wish cards (family health and happiness) */
+  const SAMPLE=['우리 가족 건강','건강하게만 지내기','exercise more 🏃','엄마 아빠 오래오래 건강','save more money','마음이 편안한 한 해','취업 성공 🙏','take care of my mental health','올해는 꼭 운동','적금 만기까지 버티기','가족 모두 행복','더 성장하는 한 해','sleep better','좀 더 여유롭게','eat healthier','부자 되게 해주세요','안정적인 한 해','로또 1등','pay off my debt','다이어트 성공','연애하고 싶어요 💌','more time with family','합격하게 해주세요','친구들이랑 여행','수도권으로 이사','less screen time','이직 성공','spend less, save more','아프지 말자 우리','read more books','부모님께 효도','be kind to myself','최애 만나기 ⭐','우리 강아지 건강 🐶','a calm, stable year','월급 올라라','learn something new','내 집 마련','hug my people more','맑은 하늘, 깨끗한 공기'];
+  let MINE=[];try{MINE=JSON.parse(localStorage.getItem('my-wishes')||'[]')}catch(e){}
+  const COL=['#ffe08a','#fff3d6','#ffb3c7','#bdf2c9','#ffd166','#cfe8ff'],RAD=.42,PITCH=.052,DS=.019;let CH=[];
+  function weave(){const W=[...MINE.slice(-5).reverse(),...SAMPLE],nm=Math.min(5,MINE.length);let text=[],wi=0;
+    while(text.length<1400){const w=W[wi%W.length];for(const ch of [...w])text.push([ch,wi%W.length<nm?-3:wi]);text.push([' ',-1],['✦',-2],[' ',-1]);wi++}
+    CH=[];let h=.05,th=0;for(const[ch,w]of text){if(h>1)break;const r=Math.max(.02,h*RAD);CH.push({ch,w,x:Math.cos(th)*r,y:h,z:Math.sin(th)*r});const d=DS/r;th+=d;h+=PITCH*d/(Math.PI*2)}}
+  weave();
+  const LT=[];for(let i=0;i<180;i++){const hh=Math.pow(Math.random(),.7),a=Math.random()*6.283,r=hh*RAD*1.05;LT.push({x:Math.cos(a)*r,y:hh,z:Math.sin(a)*r,p:Math.random()*6,col:['#ffd166','#ff5a6e','#7ad7ff','#ffffff'][i%4]})}
+  const SPR={};const spr=col=>{if(SPR[col])return SPR[col];const o=document.createElement('canvas');o.width=o.height=64;const x=o.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,'#fff');gr.addColorStop(.15,col);gr.addColorStop(.45,col+'40');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return SPR[col]=o};
+  let S0,cx,cy;
+  function rs(){const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;g.setTransform(d,0,0,d,0,0);S0=Math.min(innerHeight*.58,innerWidth*1.1);cx=innerWidth/2;cy=innerHeight*.25;
+    fl=Array.from({length:100},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.5,v:.0005+Math.random()*.001,p:Math.random()*6}))}
   rs();addEventListener('resize',rs);
   let ang=0,last=0;
-  (function f(t){if(!run)return;const w=innerWidth,h=innerHeight,dt=Math.min(50,t-last);last=t;g.clearRect(0,0,w,h);
-    g.fillStyle='#fff';for(const s of fl){s.y+=s.v;if(s.y>1.02)s.y=-.02;g.globalAlpha=.2+.3*Math.abs(Math.sin(t/900+s.p));g.beginPath();g.arc((s.x+Math.sin(t/1700+s.p)*.012)*w,s.y*h,s.r,0,7);g.fill()}
-    const L=lit<0?0:Math.min(1,(t-lit)/900);ang+=dt*(.00035+L*.006);
-    const ca=Math.cos(ang),sa=Math.sin(ang),tilt=.22,ct=Math.cos(tilt),st=Math.sin(tilt),F=2.6;
-    const Q=P.map(e=>{const x=e.x*ca-e.z*sa,z0=e.x*sa+e.z*ca,y0=e.y-.5,y=y0*ct-z0*st,z=y0*st+z0*ct,k=F/(F+z);return{e,X:cx+x*k*S0,Y:cy+(y+.5)*k*S0,z,k}}).sort((a,b)=>b.z-a.z);
-    g.globalCompositeOperation='lighter';
-    for(const q of Q){const e=q.e,fr=.55+.45*(1-(q.z+.5));let a=e.k==='leaf'?.42:e.k==='snow'?.18:.85,sz=e.s*q.k*S0/420;
-      if(e.k==='light')a=.5+.5*Math.abs(Math.sin(t/300+e.p));if(e.k==='orn')a=.55+.45*Math.abs(Math.sin(t/520+e.p));
-      if(L>0&&e.y<=L*1.15){a=Math.min(1,a+.5);sz*=1+.6*(1-L)}
-      const soft=e.k==='leaf'||e.k==='trunk'||e.k==='snow';g.globalAlpha=Math.max(.04,a*fr);const S=sz*(soft?4:7);g.drawImage(spr(e.col,soft),q.X-S/2,q.Y-S/2,S,S)}
-    const sk=F/(F+(-.5*st)),sx=cx,sy=cy+(( -.5)*ct+.5)*sk*S0-S0*.04,pu=1+.15*Math.sin(t/280)+L*.6;
-    g.globalAlpha=1;const S=S0*.16*pu;g.drawImage(spr('#ffd166'),sx-S/2,sy-S/2,S,S);
-    g.globalCompositeOperation='source-over';g.fillStyle='#fff3c4';g.font=`${S0*.07*pu}px serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('★',sx,sy);
+  (function f(t){if(!run)return;const w=innerWidth,hh=innerHeight,dt=Math.min(50,t-last);last=t;g.clearRect(0,0,w,hh);
+    g.fillStyle='#fff';for(const s of fl){s.y+=s.v;if(s.y>1.02)s.y=-.02;g.globalAlpha=.2+.3*Math.abs(Math.sin(t/900+s.p));g.beginPath();g.arc(s.x*w,s.y*hh,s.r,0,7);g.fill()}
+    const L=lit<0?0:Math.min(1,(t-lit)/1100);ang+=dt*(.00028+L*.004);const ca=Math.cos(ang),sa=Math.sin(ang),tl=.2,ct=Math.cos(tl),st=Math.sin(tl),F=2.6;
+    const P=e=>{const x=e.x*ca-e.z*sa,z0=e.x*sa+e.z*ca,y0=e.y-.5,y=y0*ct-z0*st,z=y0*st+z0*ct,k=F/(F+z);return{X:cx+x*k*S0,Y:cy+(y+.5)*k*S0,z,k}};
+    const items=[];for(const e of CH)items.push([0,e,P(e)]);for(const e of LT)items.push([1,e,P(e)]);items.sort((a,b)=>b[2].z-a[2].z);
+    g.textAlign='center';g.textBaseline='middle';
+    for(const[kind,e,q]of items){const front=Math.max(0,Math.min(1,.5-q.z*1.6)),on=L>0&&e.y<=L*1.1;
+      if(kind===1){g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,(.3+.7*Math.abs(Math.sin(t/420+e.p)))*(.3+.7*front)+(on?.4:0));const S=S0*.035*q.k*(on?1.4:1);g.drawImage(spr(e.col),q.X-S/2,q.Y-S/2,S,S);g.globalCompositeOperation='source-over';continue}
+      if(e.ch===' ')continue;
+      const me=e.w===-3,tw=e.w>=0?.75+.25*Math.sin(t/700+e.w):1;g.globalAlpha=Math.min(1,(me?.45+.55*front:(.18+.82*front))*tw+(on?.35:0));
+      const col=on&&!me?'#fff1c4':me?'#ffffff':e.w===-2?'#ffd166':COL[e.w%COL.length];g.fillStyle=col;g.shadowColor=me?'#ffd166':col;g.shadowBlur=me?14:front>.6?8:0;
+      const fs=S0*.034*q.k*(me?1.15:1);g.font=`700 ${fs}px Caveat,'Nanum Pen Script',sans-serif`;g.fillText(e.ch,q.X,q.Y)}
+    g.shadowBlur=0;g.globalAlpha=1;
+    const sx=cx,sy=cy-S0*.02,pu=1+.12*Math.sin(t/300)+L*.5;g.globalCompositeOperation='lighter';const S=S0*.16*pu;g.drawImage(spr('#ffd166'),sx-S/2,sy-S/2,S,S);
     if(fly){const u=Math.min(1,(t-fly.t0)/1200),e=1-Math.pow(1-u,3),X=fly.x+(sx-fly.x)*e+Math.sin(u*Math.PI)*60,Y=fly.y+(sy-fly.y)*e;
-      fly.tr.push([X,Y]);if(fly.tr.length>26)fly.tr.shift();g.globalCompositeOperation='lighter';
-      fly.tr.forEach(([a,b],n)=>{g.globalAlpha=n/fly.tr.length*.6;const z=S0*.06*n/fly.tr.length;g.drawImage(spr('#ffd166'),a-z/2,b-z/2,z,z)});
-      g.globalAlpha=1;const z=S0*.12;g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.globalCompositeOperation='source-over';if(u>=1)fly=null}
-    if(L>.6){g.globalAlpha=(L-.6)*1.2;g.fillStyle='#fff8e6';g.fillRect(0,0,w,h)}g.globalAlpha=1;
+      fly.tr.push([X,Y]);if(fly.tr.length>26)fly.tr.shift();fly.tr.forEach(([a,b],n)=>{g.globalAlpha=n/fly.tr.length*.6;const z=S0*.06*n/fly.tr.length;g.drawImage(spr('#ffd166'),a-z/2,b-z/2,z,z)});
+      g.globalAlpha=1;const z=S0*.12;g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);if(u>=1)fly=null}
+    g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#fff3c4';g.font=`${S0*.07*pu}px serif`;g.fillText('★',sx,sy);
+    if(L>.7){g.globalAlpha=(L-.7)*1.4;g.fillStyle='#fff8e6';g.fillRect(0,0,w,hh)}g.globalAlpha=1;
     requestAnimationFrame(f)})(0);
+  $('isub').textContent=`${SAMPLE.length+MINE.length} wishes on the tree · tap it to add yours`;
   let asked=false;
   c.onclick=()=>{if(asked)return;asked=true;$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
-  const go=()=>{$('wishf').hidden=true;$('isub').textContent=S.wish?'your wish is on its way ✦':'the tree is lighting up ✦';
-    if(S.wish){fly={t0:performance.now(),x:innerWidth/2,y:innerHeight*.82,tr:[]};tone(988,.3,.07);setTimeout(light,1250)}else light()};
+  const go=()=>{$('wishf').hidden=true;
+    if(S.wish){MINE.push(S.wish);try{localStorage.setItem('my-wishes',JSON.stringify(MINE.slice(-20)))}catch(e){}
+      $('isub').textContent='your wish is on its way ✦';fly={t0:performance.now(),x:innerWidth/2,y:innerHeight*.82,tr:[]};tone(988,.3,.07);
+      setTimeout(()=>{weave();$('isub').textContent='your wish is on the tree ✦';tone(1568,.6,.08)},1250);setTimeout(light,2600)}
+    else{$('isub').textContent='the tree is lighting up ✦';light()}};
   function light(){lit=performance.now();chime();setTimeout(()=>{show('home');$('intro').classList.add('fade')},1500);setTimeout(()=>{$('intro').hidden=true;run=false},2150)}
   $('wishf').onsubmit=e=>{e.preventDefault();S.wish=$('wishin').value.trim();$('wsh').value=S.wish;go()};
   $('wskip').onclick=()=>{S.wish='';go()};})();
