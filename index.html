@@ -372,16 +372,17 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     const TR=[];for(const az of[-D,D])for(let i=0;i<10;i++)TR.push([O[i],O[(i+1)%10],[0,0,az]]);
     const nrm=t=>{const[a,b,c]=t,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
       const m=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3];if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<0)n=n.map(x=>-x);const l=Math.hypot(...n);return n.map(x=>x/l)};
-    const F=TR.map(t=>({v:t,n:nrm(t)})),N=Math.max(50,Math.min(90,ch.length*4)),lw=Math.min(w*.9,ch.length*fs*.62),x0=w/2-lw/2,ty=hh*.62,P=[];
-    for(let k=0;k<N;k++){const f=F[k%F.length];let a=Math.random(),b=Math.random();if(a+b>1){a=1-a;b=1-b}a=.12+a*.76;b=b*.76;
-      const[A,B,C]=f.v,pt=[0,1,2].map(d=>A[d]+(B[d]-A[d])*a*.6+(C[d]-A[d])*b*.75);const j=k%ch.length;
-      P.push({ch:ch[j],sx:x0+(j+.5)*lw/ch.length,sy:ty,p:pt,n:f.n,d:(k/N)*420})}
-    WS={t0:performance.now(),fs,R,cx:w/2,cy:hh*.46,F,P,tr:[],sp:[]}}
+    const F=TR.map(t=>({v:t,n:nrm(t)})),big=Math.min(w*.12,58),P=[];
+    g.font=`700 ${big}px Caveat,'Nanum Pen Script',sans-serif`;const words=text.trim().split(/\s+/),lines=[];let cur='';
+    for(const wd of words){const tr=cur?cur+' '+wd:wd;if(cur&&g.measureText(tr).width>w*.84){lines.push(cur);cur=wd}else cur=tr}if(cur)lines.push(cur);
+    const lh=big*1.15,y0=hh*.46-(lines.length-1)*lh/2;let n=0;
+    lines.forEach((ln,li)=>{const tw=g.measureText(ln).width;let x=w/2-tw/2;for(const c of ln){const cw=g.measureText(c).width;if(c!==' ')P.push({ch:c,sx:x+cw/2,sy:y0+li*lh,n:n++});x+=cw}});
+    WS={t0:performance.now(),fs:big,R,cx:w/2,cy:hh*.46,F,P,tr:[],sp:[]}}
   /* letters swirl in and clump into a ball of light, which pops into a smooth gold star; then it shoots across the sky */
   const back=u=>{const c=1.9;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2)};
-  function ritual(t,w,hh){const T=t-WS.t0,ws=WS,POP=1450;
+  function ritual(t,w,hh){const T=t-WS.t0,ws=WS,POP=2500,GA=1500;
     g.globalAlpha=Math.min(.85,T/700);g.fillStyle='#030d08';g.fillRect(0,0,w,hh);g.globalAlpha=1;
-    const sh=Math.max(0,(T-2500)/850),se=sh*sh,X=ws.cx+(w*.8)*se,Y=ws.cy-(hh*.9)*se,pu=Math.min(1,Math.max(0,(T-POP)/550)),grow=pu>0?back(pu):0,sc=grow*(1-.85*Math.min(1,sh)),
+    const sh=Math.max(0,(T-3500)/850),se=sh*sh,X=ws.cx+(w*.8)*se,Y=ws.cy-(hh*.9)*se,pu=Math.min(1,Math.max(0,(T-POP)/550)),grow=pu>0?back(pu):0,sc=grow*(1-.85*Math.min(1,sh)),
       yaw=Math.sin((T-POP)/700)*.45+sh*7,pit=.12,cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp=Math.cos(pit),spp=Math.sin(pit),Fd=ws.R*4;
     const rot=v=>{const x=v[0]*cy_+v[2]*sy_,z0=-v[0]*sy_+v[2]*cy_,y=v[1]*cp-z0*spp,z=v[1]*spp+z0*cp;return[x,y,z]};
     const prj=v=>{const k=Fd/(Fd+v[2]);return[X+v[0]*k*sc,Y+v[1]*k*sc]};
@@ -394,30 +395,34 @@ function show(id){for(const s of SCR)$(s).hidden=s!==id;scrollTo(0,0);if(id==='h
     if(T>=POP&&!ws.burst){ws.burst=1;for(let i=0;i<46;i++){const a=i/46*6.283,v=3+Math.random()*4;ws.sp.push({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1})}}
     for(const q of ws.sp){q.x+=q.vx;q.y+=q.vy;q.vx*=.97;q.vy*=.97;q.l-=.022;if(q.l>0){g.globalAlpha=q.l;g.drawImage(spr('#ffe7a3'),q.x-6,q.y-6,12,12)}}ws.sp=ws.sp.filter(q=>q.l>0);
     /* ball of light while the letters clump, then the star's halo */
-    const orb=Math.min(1,Math.max(0,(T-500)/900));
-    if(T<POP+300){const k=T<POP?orb:1-(T-POP)/300;g.globalAlpha=k;const z=ws.R*(.4+1.4*orb)*(1+.08*Math.sin(t/90));g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.drawImage(spr('#ffd166'),X-z,Y-z,z*2,z*2)}
+    const orb=Math.min(1,Math.max(0,(T-GA-200)/(POP-GA-200)));
+    if(T>GA&&T<POP+300){const k=T<POP?orb:1-(T-POP)/300;g.globalAlpha=k;const z=ws.R*(.4+1.4*orb)*(1+.08*Math.sin(t/90));g.drawImage(spr('#fff1c9'),X-z/2,Y-z/2,z,z);g.drawImage(spr('#ffd166'),X-z,Y-z,z*2,z*2)}
     if(sc>0){g.globalAlpha=.75;const z=ws.R*3.3*sc*(1+.05*Math.sin(t/160));g.drawImage(spr('#ffd166'),X-z/2,Y-z/2,z,z)}
     g.globalCompositeOperation='source-over';
-    /* the gold star, far faces first */
-    if(sc>0){const fs=ws.F.map(f=>{const r=f.v.map(rot),n=rot(f.n);return{r,n,z:(r[0][2]+r[1][2]+r[2][2])/3}}).sort((a,b)=>b.z-a.z),Lt=[-.4,-.65,-.65];
-      g.globalAlpha=1;g.lineJoin='round';for(const f of fs){if(f.n[2]>.05)continue;const b=Math.max(0,f.n[0]*Lt[0]+f.n[1]*Lt[1]+f.n[2]*Lt[2]),q=f.r.map(prj);
-        g.fillStyle=`hsl(${40+10*b},100%,${38+44*b}%)`;g.beginPath();g.moveTo(q[0][0],q[0][1]);g.lineTo(q[1][0],q[1][1]);g.lineTo(q[2][0],q[2][1]);g.closePath();g.fill();
-        g.strokeStyle=g.fillStyle;g.lineWidth=1.2;g.stroke()}
-      /* a soft shine across the face */
-      g.globalCompositeOperation='lighter';g.globalAlpha=.35;const z=ws.R*.9*sc;g.drawImage(spr('#fff6d8'),X-z*.75,Y-z*.75,z,z);g.globalCompositeOperation='source-over'}
-    /* letters swirl into the centre and vanish into the light */
-    if(T<POP+100)for(const q of ws.P){const u=Math.min(1,Math.max(0,(T-80-q.d*.7)/(POP-300-q.d*.7))),e=ease(u),a0=Math.atan2(q.sy-Y,q.sx-X),r0=Math.hypot(q.sx-X,q.sy-Y),
-        a=a0+e*3.2,r=r0*(1-e),x=X+Math.cos(a)*r,y=Y+Math.sin(a)*r;
-      g.globalAlpha=Math.min(1,T/250)*(1-Math.pow(e,3));if(g.globalAlpha<=.02)continue;const z=ws.fs*1.7*(1-.6*e);g.drawImage(glyph(q.ch,'#fff1c4',true),x-z/2,y-z/2,z,z)}
-    if(T>3150){g.globalAlpha=Math.min(1,(T-3150)/350);g.fillStyle='#fffaf0';g.fillRect(0,0,w,hh)}
+    /* a soft, puffy star: rounded points, pillow shading, a squishy wobble */
+    if(sc>0){const R=ws.R*sc,sq=1+.07*Math.sin(t/170),ang=Math.sin((T-POP)/520)*.18+sh*9;
+      g.save();g.translate(X,Y);g.rotate(ang);g.scale(sq,2-sq);
+      const V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?R*.47:R)*.84;V.push([Math.cos(a)*r,Math.sin(a)*r])}
+      /* a thick, round-jointed outline in the same gradient gives plump, rounded points */
+      g.beginPath();V.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();
+      const gr=g.createRadialGradient(-R*.2,-R*.28,R*.04,0,R*.05,R*1.1);gr.addColorStop(0,'#fffbe3');gr.addColorStop(.42,'#ffe061');gr.addColorStop(1,'#f3a712');
+      g.globalAlpha=1;g.lineJoin='round';g.lineWidth=R*.34;g.strokeStyle=gr;g.fillStyle=gr;g.stroke();g.fill();
+      g.globalAlpha=.5;g.fillStyle='#ffffff';g.beginPath();g.ellipse(-R*.18,-R*.3,R*.13,R*.07,-.55,0,7);g.fill();
+      g.globalAlpha=.3;g.beginPath();g.arc(-R*.38,-R*.16,R*.035,0,7);g.fill();
+      g.restore();g.globalAlpha=1}
+    /* the wish appears big, letter by letter; then the letters swirl into the centre and vanish into the light */
+    if(T<POP+100)for(const q of ws.P){const ap=Math.min(1,Math.max(0,(T-q.n*45)/350)),u=Math.min(1,Math.max(0,(T-GA-q.n*12)/(POP-GA-250))),e=ease(u),
+        a0=Math.atan2(q.sy-Y,q.sx-X),r0=Math.hypot(q.sx-X,q.sy-Y),a=a0+e*3.2,r=r0*(1-e),x=X+Math.cos(a)*r,y=Y+Math.sin(a)*r+(1-ap)*18;
+      g.globalAlpha=ap*(1-Math.pow(e,3));if(g.globalAlpha<=.02)continue;const z=ws.fs*1.56*(1-.65*e);g.drawImage(glyph(q.ch,'#fff1c4',true),x-z/2,y-z/2,z,z)}
+    if(T>4150){g.globalAlpha=Math.min(1,(T-4150)/350);g.fillStyle='#fffaf0';g.fillRect(0,0,w,hh)}
     g.globalAlpha=1;
-    if(T>3550&&!ws.done){ws.done=1;$('intro').classList.add('fade');show('booth');setTimeout(()=>{$('intro').hidden=true;run=false},650)}}
+    if(T>4550&&!ws.done){ws.done=1;$('intro').classList.add('fade');show('booth');setTimeout(()=>{$('intro').hidden=true;run=false},650)}}
   let asked=false;
   c.onclick=()=>{if(asked)return;asked=true;$('wishf').hidden=false;$('isub').textContent='close your eyes for a second…';tone(1318,.5,.08);setTimeout(()=>$('wishin').focus(),300)};
   const go=()=>{$('wishf').hidden=true;
     if(S.wish){MINE.push(S.wish);try{localStorage.setItem('my-wishes',JSON.stringify(MINE.slice(-20)))}catch(e){}
       weave();$('isub').textContent='your wish is becoming a star…';wishStar(S.wish);tone(988,.4,.07);
-      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime()},1450);setTimeout(()=>{tone(1568,.5,.08);tone(2093,.7,.05)},2500)}
+      setTimeout(()=>{$('isub').textContent='make it come true ✦';chime()},2500);setTimeout(()=>{tone(1568,.5,.08);tone(2093,.7,.05)},3500)}
     else{$('isub').textContent='the tree is lighting up ✦';light()}};
   function light(){lit=performance.now();chime();setTimeout(()=>{show('home');$('intro').classList.add('fade')},1500);setTimeout(()=>{$('intro').hidden=true;run=false},2150)}
   $('wishf').onsubmit=e=>{e.preventDefault();S.wish=$('wishin').value.trim();$('wsh').value=S.wish;go()};
